@@ -37,7 +37,9 @@ Before finishing, ask: can another teammate follow the normal path, see the effe
 
 ## Naming check
 
-Cover the comments and read the names as an English sentence. If you cannot say what a name means without opening another file, the name is unfinished.
+Before writing or changing a function, say in one plain sentence what it works on, what it does, and what changes as a result. Use those same terms in the code. If the sentence says “claim a submission and send its reminder,” use `claimedSubmission`, not `row`: the reader needs to know what the object is and why this worker can act on it, not just where it came from.
+
+Before handing off the diff, read the changed code with the comments covered. If you have to trace a value back to its source to tell what it represents or why it matters here, rename it.
 
 ## Where meaning hides
 
