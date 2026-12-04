@@ -2,7 +2,7 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { exec, focused, home, panes, props, spaces, run, theme, readTextFile, watchFolder } from "herdr";
 import * as fs from "fs/promises";
-import { ageLabel, cardsFor, contextText, isDone, parseBoard, tabFolder, toggleOpen, peekLine, repoGroups, statusGroups, unseenCount } from "./board.js";
+import { ageLabel, cardsFor, contextText, isDone, parseBoard, questJustCompleted, questProgress, tabFolder, toggleOpen, peekLine, repoGroups, statusGroups, unseenCount } from "./board.js";
 
 const MAX_OPEN = 3;
 const LOG_SHOWN = 5;
@@ -54,6 +54,7 @@ export default class Board extends View {
   init(_props, cx) {
     this.folder = `${home()}/.config/herdr-app/board`;
     this.boards = {};
+    this.questFlashes = new Map();
     this.repos = {};
     this.asking = new Set();
     this.mode = load("mode", "status");
@@ -85,6 +86,15 @@ export default class Board extends View {
         const names = (await fs.readdir(this.folder)).filter((name) => name.endsWith(".json"));
         const entries = await Promise.all(names.map(async (name) =>
           [name.slice(0, -".json".length), parseBoard(await readTextFile(`${this.folder}/${name}`))]));
+        for (const [tabId, board] of entries) {
+          if (!questJustCompleted(this.boards[tabId], board)) continue;
+          const flash = Symbol();
+          this.questFlashes.set(tabId, flash);
+          cx.timer.after(1800, (cx) => {
+            if (this.questFlashes.get(tabId) === flash) this.questFlashes.delete(tabId);
+            cx.notify();
+          });
+        }
         this.boards = Object.fromEntries(entries.filter(([, board]) => board !== null));
         this.problem = null;
       } catch (error) {
@@ -174,7 +184,8 @@ export default class Board extends View {
     const fresh = unseenCount(board, this.seenAt);
     const title = board?.goal || card.title;
     const path = (card.root ?? "").replace(home(), "~");
-    const peek = peekLine(card);
+    const quest = questProgress(board);
+    const peek = board?.blockers?.length ? peekLine(card) : quest?.description ?? peekLine(card);
     const age = shortAge(board?.updated, now);
 
     const header = h_flex().id(`row-${card.tabId}`).h(28).pl(8).pr(4).gap(8).items_center().cursor_pointer()
@@ -198,9 +209,24 @@ export default class Board extends View {
       .when(!isOpen, (el) => el.hover((s) => s.bg(t.hover)))
       .child(header);
 
+    if (quest) {
+      const complete = quest.completed === quest.total;
+      const flashing = complete && this.questFlashes.has(card.tabId);
+      const color = complete ? t.done : t.accent;
+      const fill = Math.round(64 * quest.completed / quest.total);
+      shell.child(h_flex().pl(30).pr(8).pb(5).gap(7).items_center().text_size(10.5)
+        .child(div().w(64).h(5).flex_none().rounded(2).bg(t.raised)
+          .when(fill > 0, (el) => el.child(div().w(fill).h(5).rounded(2).bg(color))))
+        .child(div().flex_none().text_color(t.muted).child(`${quest.completed}/${quest.total}`))
+        .when(complete, (el) => el.child(div().px(4).rounded(3).font_medium()
+          .text_color(flashing ? t.background : t.done)
+          .when(flashing, (badge) => badge.bg(t.done))
+          .child("✦ QUEST COMPLETE"))));
+    }
+
     if (!isOpen) {
       const waiting = peek === "no board yet";
-      const line = div().pl(30).pr(8).pb(6).mt(-4).truncate().text_size(11.5).text_color(needs ? t.muted : t.dim);
+      const line = div().pl(30).pr(8).pb(6).when(!quest, (el) => el.mt(-4)).truncate().text_size(11.5).text_color(needs ? t.muted : t.dim);
       return shell.when(Boolean(peek), (el) => el.child(waiting
         ? line.frames(["no board yet", "no board yet.", "no board yet..", "no board yet..."], 400)
         : line.child(peek)));
@@ -215,7 +241,7 @@ export default class Board extends View {
       } else if (board.now) {
         const done = isDone(card);
         body.child(h_flex().gap(8).text_size(12).text_color(done ? t.done : t.foreground)
-          .child(label(done ? "done" : "now")).child(div().flex_1().min_w(0).child(board.now.replace(/^done:\s*/, ""))));
+          .child(label(done ? "done" : "now")).child(div().flex_1().min_w(0).child(quest?.description ?? board.now.replace(/^done:\s*/, ""))));
       }
       if (board.next?.length) {
         body.child(h_flex().gap(8).text_size(11.5).text_color(t.muted).child(label("next")).child(div().flex_1().min_w(0).child(board.next[0])));

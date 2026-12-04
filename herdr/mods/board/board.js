@@ -66,6 +66,29 @@ export function cardsFor(tabs, boards) {
 	return [...started, ...unstarted, ...closed];
 }
 
+/** @param {{now?: string} | null | undefined} board */
+export function questProgress(board) {
+	const match = /^(?:done:\s*)?(?:[■□]+\s+)?(\d+)\/(\d+)\s+·\s+(\S.*)$/.exec(board?.now ?? "");
+	if (!match) return null;
+	const [, completedText, totalText, description] = match;
+	const completed = Number(completedText);
+	const total = Number(totalText);
+	if (!Number.isSafeInteger(total) || total < 1 || completed > total) return null;
+	return { completed, total, description };
+}
+
+/**
+ * A saved win stays visible, but only a live transition gets a completion cue.
+ * @param {{now?: string, goal?: string} | null | undefined} previous
+ * @param {{now?: string, goal?: string} | null | undefined} current
+ */
+export function questJustCompleted(previous, current) {
+	const before = questProgress(previous);
+	const after = questProgress(current);
+	return !!before && !!after && previous?.goal === current?.goal && before.total === after.total
+		&& before.completed < before.total && after.completed === after.total;
+}
+
 const updatedOf = (card) => card.board?.updated ?? "";
 
 /** @behavior "just now", "12m ago", "3h ago" or "2d ago"; empty when never updated. */

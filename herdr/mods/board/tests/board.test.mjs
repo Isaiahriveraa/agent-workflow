@@ -1,11 +1,31 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ageLabel, cardsFor, isStale, parseBoard } from "../board.js";
+import { ageLabel, cardsFor, isStale, parseBoard, questJustCompleted, questProgress } from "../board.js";
 
 const NOW = Date.parse("2026-11-05T12:00:00.000Z");
 const minutesAgo = (minutes) => new Date(NOW - minutes * 60_000).toISOString();
 const tab = (id, status, space = "app") => ({ id, name: `tab ${id}`, status, space: { id: `sp-${id}`, name: space } });
 const board = (tabId, extra = {}) => ({ version: 1, tab: tabId, project: "app", goal: `Goal ${tabId}`, now: "", next: [], blockers: [], updated: minutesAgo(5), ...extra });
+
+test("only explicit checkpoint counts show quest progress", () => {
+	assert.deepEqual(questProgress(board("x", { now: "■□□ 1/3 · Saved the first task" })),
+		{ completed: 1, total: 3, description: "Saved the first task" });
+	assert.deepEqual(questProgress(board("x", { now: "0/3 · Ready to start" })),
+		{ completed: 0, total: 3, description: "Ready to start" });
+	for (const now of ["Step 1/3", "4/3 · Too many", "0/0 · No checkpoints", "done: Ordinary task"]) {
+		assert.equal(questProgress(board("x", { now })), null);
+	}
+});
+
+test("the completion cue only fires when the same tracked quest newly finishes", () => {
+	const underway = board("x", { now: "2/3 · Checked the save" });
+	const complete = board("x", { now: "done: 3/3 · Verified on reload" });
+	assert.equal(questJustCompleted(underway, complete), true);
+	assert.equal(questJustCompleted(complete, { ...complete, updated: minutesAgo(0) }), false);
+	assert.equal(questJustCompleted(null, complete), false);
+	assert.equal(questJustCompleted(underway, { ...complete, goal: "Another quest" }), false);
+	assert.equal(questJustCompleted(underway, { ...complete, now: "done: Ordinary task" }), false);
+});
 
 test("open tabs with a board come first, most urgent first", () => {
 	const tabs = [tab("idle1", "idle"), tab("blocked1", "blocked"), tab("working1", "working"), tab("done1", "done")];
