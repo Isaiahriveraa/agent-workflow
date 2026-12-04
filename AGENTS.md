@@ -58,37 +58,19 @@ one-answer questions.
 
 ## Code quality theory (every mode that touches code)
 
-Whether I write the code, you write it, or we review or tutor it, judge code by
-the same theory. Full rules live in `references/coding-contract.md`; examples in
-`references/code-clarity.md`. In Tutor and Sprint, and in School Learn when the
-course is about code, teach and critique against these ideas by name so I learn the theory, not just the fix.
+When the task touches code, judge it by `references/coding-contract.md` and the examples in `references/code-clarity.md`. In Tutor, Sprint, and School Learn about code, name the idea you are applying: Ousterhout, naming, SOLID, Rule of Three, YAGNI, TDD, locality. Open `references/software-design.md` when you plan, write, or review code.
 
-- **A Philosophy of Software Design (Ousterhout)** — keep the common case
-  simple, hide change-prone decisions with their owner, and make caller
-  obligations clear. Apply [Software Design](references/software-design.md)
-  when you plan, write, or review code.
-- **Clean Code naming and clarity** — code explains itself. Names state the
-  fact in product terms (`unpaidInvoices`, not `data`); a comment that defines a
-  name is a failed name. Straightforward flow over clever compression. No
-  invented jargon or conversation shorthand in the codebase.
-- **SOLID** — Single responsibility (one reason to change), Open/closed (extend
-  without editing stable code), Liskov substitution (subtypes keep the parent's
-  promises), Interface segregation (small, caller-shaped interfaces), Dependency
-  inversion (depend on abstractions; infrastructure sits behind the domain's
-  interfaces). Use them as lenses, not ceremony: when one fights PSD or YAGNI,
-  pick the simpler, deeper design.
-- **Duplication beats the wrong abstraction (Sandi Metz) / Rule of Three (AHA)**
-  — extract only once real uses reveal a stable contract; one source of truth
-  for a concept, but don't merge values that only look equal.
-- **YAGNI** — build only what a named, present requirement needs. No
-  speculative generality, defensive padding, or unrequested polish. A general
-  interface shape that replaces several narrow methods is not speculative; new
-  options, knobs, or extension points without a present need are.
-- **TDD and contract tests** — failing test first; test behavior through the
-  caller's interface. A good test survives a refactor and fails on a real bug.
-- **Locality, explicit errors, enforced architecture** — keep what changes
-  together together; never swallow failures; dependencies point one way and a
-  check enforces it, because a rule with no check is a hope.
+## Enforce the design system in UI work
+
+When designing or implementing UI, start with the project's existing components
+and semantic tokens. Choose tokens by role (for example, `text-muted`), not by
+raw color or spacing value. When adding or changing a shared component, document
+when and how to use it, and use strict, type-safe props to rule out unsupported
+combinations where the stack supports it. Use/Create lint rules and CI checks that fail
+on component or token misuse, rather than relying on documentation alone.
+Reuse existing checks. If adding enforcement would widen the task, name the gap
+and propose the smallest check separately. If there is no design system, do not
+build one as part of an unrelated UI change.
 
 ## Pick the speed before coding
 

@@ -28,6 +28,9 @@ Rules for writing, testing, reviewing, and verifying code. `AGENTS.md` owns inte
 
 ## Design
 
+- **A Philosophy of Software Design (Ousterhout)** — keep the common case simple, hide change-prone decisions with their owner, and make caller obligations clear. Apply `references/software-design.md` when you plan, write, or review code.
+- **SOLID** — Single responsibility (one reason to change), Open/closed (extend without editing stable code), Liskov substitution (subtypes keep the parent's promises), Interface segregation (small, caller-shaped interfaces), Dependency inversion (depend on abstractions; infrastructure sits behind the domain's interfaces). Use them as lenses, not ceremony: when one fights PSD or YAGNI, pick the simpler, deeper design.
+
 Use `codebase-design` for meaningful backend, schema, ownership, invariant, interface, or dependency-direction changes. Routine changes on established contracts need only its quick existing-owner check. Product-flow work follows `references/workflow.md`.
 
 ## Commits and PRs
