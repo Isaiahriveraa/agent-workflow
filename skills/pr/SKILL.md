@@ -24,29 +24,21 @@ helps, and distinguish checks that ran from checks still pending.
 When invoked, the skill evaluates the current branch against the target base branch across three core dimensions: **Concern Cohesion**, **Dependency Relationship**, and **Diff Size/Reviewability**. It then auto-proposes one of three strategies:
 
 ```
-                      ┌────────────────────────────────────────┐
-                      │    Inspect Branch Diff Against Base    │
-                      └───────────────────┬────────────────────┘
-                                          │
-                  ┌───────────────────────┴───────────────────────┐
-                  ▼                                               ▼
-         [ Single Concern ]                             [ Multiple Concerns ]
-                  │                                               │
-         ┌────────┴────────┐                             ┌────────┴────────┐
-         ▼                 ▼                             ▼                 ▼
-   ( < 500 lines )   ( > 500 lines )             [ Dependent? ]    [ Independent? ]
-         │                 │                             │                 │
-         ▼                 ▼                             ▼                 ▼
-   ┌───────────┐     ┌───────────┐                 ┌───────────┐     ┌───────────┐
-   │ Strategy 1│     │ Split by  │                 │ Strategy 2│     │ Strategy 3│
-   │ Single PR │     │ Natural   │                 │ Stacked   │     │ Parallel  │
-   │           │     │ Seams     │                 │ PRs       │     │ Worktrees │
-   │           │     │ (Stack/WT)│                 │ (gh stack)│     │           │
-   └───────────┘     └───────────┘                 └───────────┘     └───────────┘
+Inspect branch diff against base
+  │
+  ├─ Over review budget? (> 500 changed lines or > 10 files; formatting and data count)
+  │    Yes → Strategy 1 is not allowed. Split along the branch's commits:
+  │          dependent → Strategy 2 (stack), independent → Strategy 3 (worktrees)
+  │
+  └─ No → one concern?        → Strategy 1 (single PR)
+          several, dependent  → Strategy 2 (stack)
+          several, independent → Strategy 3 (worktrees)
 ```
 
+Size is checked first, before judging what counts as one concern. The size limit applies whatever the concern is called.
+
 ### Strategy 1: Single PR — *Single Cohesive Concern*
-- **When auto-detected**: The diff represents one clear, undivided concern (e.g. one feature, one bugfix, one refactor), is appropriately sized (< 500–700 lines), and is logically self-contained.
+- **When auto-detected**: The diff represents one clear, undivided concern (e.g. one feature, one bugfix, one refactor), fits the review budget (≤ 500 changed lines and ≤ 10 files, counting formatting and data), and is logically self-contained.
 - **Reviewer experience**: Fast, comprehensive review in one pass. Reviewer reads the problem, understands the behavioral shift, verifies the tests, and approves.
 - **Execution**: Generates the senior-developer PR description and opens a single draft PR targeting the base branch.
 
@@ -69,7 +61,7 @@ Every PR proposal must pass **two levels of separation**:
 ### Level 1 — PR Concern Discipline
 Each PR addresses exactly **one concern** (one user-facing capability, bug fix, or refactor). Files spanning different domains (mobile vs server), change types (`feat` vs `fix` vs `chore`), or unrelated motivations belong in separate PRs.
 
-For a new capability or feature, prefer **behavior-complete vertical slices** (schema + backend + UI + tests in one PR) within review budget (~200–500 lines). Do NOT split a single feature into separate horizontal layer PRs (e.g. schema PR, API PR, UI PR) unless crossing true team or repository boundaries; horizontal PRs cannot be verified end-to-end and force reviewers to evaluate incomplete systems.
+Each PR must be reviewable in one sitting: **≤ 500 changed lines and ≤ 10 files**, counting formatting and data. Within that budget, prefer a behavior-complete vertical slice (schema + logic + UI + tests together). When a feature exceeds the budget, split it into a **stack of dependent layers** (for example logic, then UI, then extras). Each layer passes its own tests, and its description says what is not visible to users yet. Reviewability outranks keeping a feature in one PR: a large feature arriving as layers is the expected shape, not an exception.
 ### Level 2 — Commit Discipline
 Within each PR, **each commit addresses exactly one logical unit**. A single PR may have multiple commits, but no commit may mix unrelated changes.
 
@@ -95,7 +87,9 @@ Evaluate:
 1. **Domains**: Are there mobile, backend, CLI, or infra changes mixed together?
 2. **Motivations**: Are there feature additions, bugfixes, and chores/refactors mixed together?
 3. **Dependencies**: Does concern B require concern A, or could B merge right now without A?
-4. **Volume**: Is any single concern > 700 lines?
+4. **Volume (check first)**: Is the whole diff over budget (> 500 changed lines or > 10 files, from `git diff --shortstat <base>...HEAD`, formatting and data included)? If so, Strategy 1 is not allowed.
+
+When splitting, start from `git log <base>..HEAD`: each commit is a candidate PR. Combine neighbouring commits only while the result stays within budget and passes the "and" test. A formatting-only commit always gets its own bottom PR. A large data file goes in the PR that first uses it, and that PR's description names it as data.
 
 ### Step 2: Write the Proposed PR Plan
 Write the proposal in this exact format:
@@ -139,7 +133,7 @@ commit-pr-reviewer approval required before creating branches, worktrees, stacks
 ```
 
 ### Step 3: Approval Gate
-Consult the `commit-pr-reviewer` subagent for approval on this plan, in pull request mode. Create nothing until it approves.
+Consult the `commit-pr-reviewer` subagent for approval on this plan, in pull request mode. Create nothing until it approves. Give it the `git diff --shortstat <base>...HEAD` total; it returns REVISE for a single-PR plan over budget. Review can be skipped only for a single PR within budget, never for a stack or an over-budget branch.
 
 The final report gives the PR URL(s), the strategy used, and the reviewer's verdict.
 
