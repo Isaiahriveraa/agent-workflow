@@ -64,6 +64,7 @@ The Project tracks status, priority, and effort. GitHub's native fields track is
 | [Coding contract](references/coding-contract.md) | Tests, code quality, verification, and commits |
 | [Software design](references/software-design.md) | Interfaces, module ownership, and design trade-offs |
 | [Skill index](skills/skill-index/SKILL.md) | Find a skill when the task does not already name one |
+| [ICM Architect](skills/icm-architect/SKILL.md) | Organize project context and task notes so different agents can find what they need |
 
 Browse [skills/](skills/) for the full collection. For motion work, start with [animate](skills/animate/SKILL.md) on the web, [animate-expo](skills/animate-expo/SKILL.md) in Expo, or [review-animations](skills/review-animations/SKILL.md) for existing motion. Reusable commands live in [commands/](commands/) and specialist agent definitions in [agents/](agents/). Availability depends on your tool.
 

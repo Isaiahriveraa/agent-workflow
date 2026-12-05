@@ -74,6 +74,8 @@ For how to choose the next issue, read [the shared workflow contract](../../refe
 
 ## Architecture & design
 
+- **Organize a workspace so agents can find context or resume work** → **`/skill:icm-architect`** — build or restructure a file-based workspace with a short entry point, links to existing docs (such as the design system), and task notes. For code interfaces and dependency boundaries, use `codebase-design` instead.
+
 - **Codebase survey → implementation plans** → **`/skill:improve`** — read-only audit, prioritized findings, executor-ready plans in `plans/`. Audit only — planning lives in `/plan`.
 - **Module, backend, schema, or architecture design** → **`/skill:codebase-design`** — ownership, invariants, information hiding, two real design alternatives, failure/change probes, and verification. Use for meaningful interface or dependency changes; routine CRUD/local fixes need only a quick existing-owner check. Technical guidance within the active workflow, not permission to implement or bypass approval.
 
