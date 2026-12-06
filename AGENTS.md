@@ -51,6 +51,21 @@ Repository-local restrictions still apply: inspect relevant local instructions
 before editing or executing project code. Git storage does not activate coding
 ceremony for an essay, notes, or a conceptual question.
 
+## Navigate codebases with ICM Architect
+
+When navigating a codebase or gathering repo context, start with
+`skills/icm-architect/SKILL.md` and follow its System Map recipe. Reuse the
+repo's existing map or context files. Read only the relevant parts and verify
+claims against the source. If there's no usable map, inventory the repo without
+writing files, then propose the smallest useful map and where it would live.
+Wait for my approval before creating it. Mapping does not authorize moving files.
+
+Keep the map current as part of the work: update affected entries and regenerate
+any affected indexes when the code changes what they describe. Keep new maps
+and their routing pointers local. In Git repos, use `.git/info/exclude` for new
+map files and don't add pointers to tracked files. If the repo already tracks
+its map, maintain it as repo documentation. Don't commit or push without approval.
+
 ## Code quality theory (every mode that touches code)
 
 When the task touches code, judge it by `references/coding-contract.md` and the examples in `references/code-clarity.md`. In Tutor, Sprint, and School Learn about code, name the idea you are applying: Ousterhout, naming, SOLID, Rule of Three, YAGNI, TDD, locality. Open `references/software-design.md` when you plan, write, or review code.
