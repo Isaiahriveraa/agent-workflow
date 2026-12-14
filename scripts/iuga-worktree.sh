@@ -13,8 +13,8 @@
 # the destination defaults to <repo-parent>/<repo-name>-worktrees/<branch path>.
 #
 # Beyond `git worktree add`, the script provisions what the checkout needs to
-# run immediately: submodules, dependencies, the shared context/ folder, the
-# private AGENTS.md, and a copy of the source checkout's backend env files
+# run immediately: dependencies, links to the private iuga-context checkout,
+# and a copy of the source checkout's backend env files
 # (backend/env/.env*) so the API boots without manual env setup.
 
 set -euo pipefail
@@ -22,7 +22,6 @@ set -euo pipefail
 BRANCH="${1:-}"
 START="${2:-}"
 DEST="${3:-}"
-AGENT_TEMPLATE="${IUGA_AGENT_TEMPLATE:-$HOME/.agents/AGENTS.md}"
 
 usage() {
   echo "usage: iuga-worktree.sh <branch> [start-point] [dest-dir]" >&2
@@ -44,35 +43,26 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # named after the process around the work (a prototype run, a plan).
 BRANCH_NAME_BANNED_WORDS='prototype|plan'
 
-[ -r "$AGENT_TEMPLATE" ] || {
-  echo "ERROR: agent template is not readable: $AGENT_TEMPLATE" >&2
-  echo "       set IUGA_AGENT_TEMPLATE to a readable template" >&2
-  exit 1
-}
-
 # main checkout root — resolves correctly even when run from inside a linked worktree
 # (git-common-dir always points at the main checkout's .git), so every worktree lands in the same home
 REPO_ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-[ -f "$REPO_ROOT/.gitmodules" ] || {
-  echo "ERROR: this is not an IUGA checkout: missing .gitmodules" >&2
-  exit 1
-}
 [ -f "$REPO_ROOT/frontend/package-lock.json" ] && [ -f "$REPO_ROOT/backend/package-lock.json" ] || {
   echo "ERROR: this is not an IUGA checkout: package lockfiles are missing" >&2
   exit 1
 }
 
 REPO_PARENT="$(dirname "$REPO_ROOT")"
-DEV_CONTEXT="${IUGA_DEV_CONTEXT:-$REPO_PARENT/dev/context}"
-if [ ! -d "$DEV_CONTEXT" ] && [ -d "$REPO_ROOT/context" ]; then
-  DEV_CONTEXT="$REPO_ROOT/context"
-fi
-[ -d "$DEV_CONTEXT" ] || {
-  echo "ERROR: dev context directory not found: $DEV_CONTEXT" >&2
-  echo "       set IUGA_DEV_CONTEXT or ensure dev/context exists" >&2
+CONTEXT_PARENT="$REPO_PARENT"
+case "$(basename "$REPO_PARENT")" in
+  *-worktrees) CONTEXT_PARENT="$(dirname "$REPO_PARENT")" ;;
+esac
+CONTEXT_REPO="${IUGA_CONTEXT_REPO:-$CONTEXT_PARENT/iuga-context}"
+[ -r "$CONTEXT_REPO/AGENTS.md" ] && [ -d "$CONTEXT_REPO/system-map" ] || {
+  echo "ERROR: expected AGENTS.md and system-map/ in $CONTEXT_REPO" >&2
+  echo "       clone iuga-context there or set IUGA_CONTEXT_REPO" >&2
   exit 1
 }
-DEV_CONTEXT="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$DEV_CONTEXT")"
+CONTEXT_REPO="$(cd "$CONTEXT_REPO" && pwd -P)"
 
 BRANCH_PATH="$(printf '%s' "$BRANCH" | sed 's#^refs/heads/##')"
 if [ -z "$DEST" ]; then
@@ -102,10 +92,12 @@ fi
 echo "== creating IUGA worktree: $DEST"
 "${WORKTREE_ARGS[@]}"
 
-if [ "${IUGA_SKIP_SUBMODULE:-0}" != "1" ]; then
-  echo "== initializing schema submodule"
-  git -C "$DEST" submodule update --init --recursive
-fi
+for path in context AGENTS.md docs/system-map; do
+  if [ -e "$DEST/$path" ] || [ -L "$DEST/$path" ]; then
+    echo "ERROR: refusing to replace $DEST/$path" >&2
+    exit 1
+  fi
+done
 
 if [ "${IUGA_SKIP_INSTALL:-0}" != "1" ]; then
   echo "== installing root dependencies"
@@ -140,21 +132,7 @@ if [ "${IUGA_SKIP_ENV:-0}" != "1" ]; then
   fi
 fi
 
-echo "== linking dev context folder"
-while IFS= read -r tracked_file; do
-  [ -n "$tracked_file" ] || continue
-  git -C "$DEST" update-index --skip-worktree "$tracked_file"
-done < <(git -C "$DEST" ls-files context)
-
-rm -rf "$DEST/context"
-ln -s "$DEV_CONTEXT" "$DEST/context"
-
-echo "== installing private agent instructions"
-TMP_AGENT="$(mktemp "$DEST/.AGENTS.md.tmp.XXXXXX")"
-trap 'rm -f "$TMP_AGENT"' EXIT
-cp "$AGENT_TEMPLATE" "$TMP_AGENT"
-mv "$TMP_AGENT" "$DEST/AGENTS.md"
-
+echo "== linking private IUGA context"
 EXCLUDE_FILE="$(git -C "$DEST" rev-parse --git-path info/exclude)"
 case "$EXCLUDE_FILE" in
   /*) ;;
@@ -168,6 +146,14 @@ fi
 if ! awk '$0 == "context" { found = 1 } END { exit !found }' "$EXCLUDE_FILE"; then
   printf 'context\n' >> "$EXCLUDE_FILE"
 fi
+
+if ! grep -Fxq '/docs/system-map' "$EXCLUDE_FILE"; then
+  printf '\n# Private IUGA system map\n/docs/system-map\n' >> "$EXCLUDE_FILE"
+fi
+mkdir -p "$DEST/docs"
+ln -s "$CONTEXT_REPO" "$DEST/context"
+ln -s context/AGENTS.md "$DEST/AGENTS.md"
+ln -s ../context/system-map "$DEST/docs/system-map"
 
 printf '\n== IUGA worktree ready: %s\n' "$DEST"
 printf '   cd %q\n' "$DEST"

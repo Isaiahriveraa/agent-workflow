@@ -18,22 +18,53 @@ function fixture(t, checkoutPath) {
   git(checkout, 'config', 'user.name', 'Test User');
   git(checkout, 'config', 'user.email', 'test@example.com');
   // Minimal IUGA checkout; provisioning is disabled, but context linking stays real.
-  for (const dir of ['frontend', 'backend', 'context']) mkdirSync(join(checkout, dir));
-  for (const file of ['.gitmodules', 'frontend/package-lock.json', 'backend/package-lock.json', 'context/README.md']) {
+  for (const dir of ['frontend', 'backend']) mkdirSync(join(checkout, dir));
+  for (const file of ['.gitmodules', 'frontend/package-lock.json', 'backend/package-lock.json']) {
     writeFileSync(join(checkout, file), '');
   }
   git(checkout, 'add', '.');
   git(checkout, 'commit', '-m', 'Initial checkout');
-  const template = join(root, 'instructions.md');
-  writeFileSync(template, '# Test instructions\n');
+  const context = join(root, 'iuga-context');
+  mkdirSync(join(context, 'system-map'), { recursive: true });
+  writeFileSync(join(context, 'AGENTS.md'), '# Test instructions\n');
   const create = (script, cwd, branch, ...extra) => execFileSync('bash', [join(scripts, script), branch, 'HEAD', ...extra], {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, IUGA_AGENT_TEMPLATE: template, IUGA_SKIP_SUBMODULE: '1', IUGA_SKIP_INSTALL: '1', IUGA_SKIP_ENV: '1' },
+    env: { ...process.env, IUGA_CONTEXT_REPO: '', IUGA_SKIP_INSTALL: '1', IUGA_SKIP_ENV: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return { root, checkout, git, create };
 }
+
+test('iuga-worktree.sh: new worktrees share the private system map', (t) => {
+  const { root, checkout, git, create } = fixture(t, 'iuga-app');
+  const map = join(root, 'iuga-context', 'system-map');
+  const stakeholders = join(map, 'stakeholders.md');
+  writeFileSync(stakeholders, '# Stakeholders\n');
+
+  const first = join(root, 'first');
+  const second = join(root, 'second');
+  create('iuga-worktree.sh', checkout, 'feat/first', first);
+  create('iuga-worktree.sh', first, 'feat/second', second);
+
+  for (const worktree of [first, second]) {
+    assert.equal(realpathSync(join(worktree, 'docs/system-map/stakeholders.md')), stakeholders);
+    assert.equal(realpathSync(join(worktree, 'AGENTS.md')), join(root, 'iuga-context', 'AGENTS.md'));
+    assert.equal(git(worktree, 'check-ignore', 'context', 'AGENTS.md', 'docs/system-map').trim(), 'context\nAGENTS.md\ndocs/system-map');
+    assert.equal(git(worktree, 'status', '--porcelain'), '');
+  }
+});
+
+test('iuga-worktree.sh: refuses to replace tracked context', (t) => {
+  const { root, checkout, git, create } = fixture(t, 'iuga-app');
+  writeFileSync(join(checkout, 'context'), 'tracked content\n');
+  git(checkout, 'add', 'context');
+  git(checkout, 'commit', '-m', 'Track context');
+  const dest = join(root, 'conflict');
+  assert.throws(() => create('iuga-worktree.sh', checkout, 'feat/conflict', dest), /refusing to replace/);
+  assert.equal(git(dest, 'status', '--porcelain'), '');
+  assert.ok(existsSync(join(dest, 'context')));
+});
 
 for (const script of ['new-worktree.sh', 'iuga-worktree.sh']) {
   test(`${script}: main and linked checkouts share the existing project container`, (t) => {
