@@ -7,25 +7,39 @@
 #   cleanup-worktree.sh <branch>          # safe: refuses dirty worktrees, asks before remote delete
 #   cleanup-worktree.sh --force <branch>  # allow dirty worktree (discards changes) + -D local delete
 #   cleanup-worktree.sh --yes <branch>    # skip the remote-delete confirmation prompt
+#   cleanup-worktree.sh --no-remote <branch>  # never touch the remote branch
+#
+# Ignored build output and dependencies (node_modules and the like) do not block removal; see
+# worktree-lib.sh for the list and how a repository extends it.
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$SCRIPT_DIR/worktree-lib.sh"
+
 FORCE=0
 YES=0
+NO_REMOTE=0
 BRANCH=""
 
 for arg in "$@"; do
   case "$arg" in
     --force) FORCE=1 ;;
     --yes) YES=1 ;;
-    -*) echo "unknown flag: $arg" >&2; echo "usage: cleanup-worktree.sh [--force] [--yes] <branch>" >&2; exit 2 ;;
+    --no-remote) NO_REMOTE=1 ;;
+    -*) echo "unknown flag: $arg" >&2; echo "usage: cleanup-worktree.sh [--force] [--yes|--no-remote] <branch>" >&2; exit 2 ;;
     *) BRANCH="$arg" ;;
   esac
 done
 
 if [ -z "$BRANCH" ]; then
-  echo "usage: cleanup-worktree.sh [--force] [--yes] <branch>" >&2
+  echo "usage: cleanup-worktree.sh [--force] [--yes|--no-remote] <branch>" >&2
   exit 2
+fi
+
+if worktree_is_base . "$BRANCH"; then
+  echo "ERROR: '$BRANCH' is a base branch; it is never cleaned up." >&2
+  exit 1
 fi
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
@@ -49,6 +63,8 @@ if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
     BRANCH_FLAG=-D
   elif git merge-base --is-ancestor "$BRANCH" HEAD 2>/dev/null; then
     BRANCH_FLAG=-d
+  elif worktree_in_base . "refs/heads/$BRANCH"; then
+    BRANCH_FLAG=-D
   else
     PR_STATE=""
     if command -v gh >/dev/null 2>&1; then
@@ -67,13 +83,15 @@ fi
 
 if [ -n "$WT_PATH" ]; then
   if [ "$FORCE" -eq 0 ]; then
-    LOCAL_CHANGES=$(git -C "$WT_PATH" status --porcelain --ignored --untracked-files=all --ignore-submodules=none)
-    SUBMODULE_CHANGES=$(git -C "$WT_PATH" submodule foreach --quiet --recursive '
-      changes=$(git status --porcelain --ignored --untracked-files=all --ignore-submodules=none) || exit
+    LOCAL_CHANGES=$(worktree_local_changes "$WT_PATH")
+    SUBMODULE_CHANGES=""
+    while IFS= read -r sub; do
+      [ -n "$sub" ] || continue
+      changes=$(worktree_local_changes "$WT_PATH/$sub")
       if [ -n "$changes" ]; then
-        printf "Submodule %s:\n%s\n" "$displaypath" "$changes"
+        SUBMODULE_CHANGES="${SUBMODULE_CHANGES}Submodule $sub:"$'\n'"$changes"$'\n'
       fi
-    ')
+    done < <(git -C "$WT_PATH" submodule foreach --quiet --recursive 'echo "$displaypath"')
     if [ -n "$LOCAL_CHANGES$SUBMODULE_CHANGES" ]; then
       echo "ERROR: worktree $WT_PATH has uncommitted changes or ignored local files — preserve them, or rerun with --force to discard." >&2
       printf '%s\n%s\n' "$LOCAL_CHANGES" "$SUBMODULE_CHANGES" >&2
@@ -98,6 +116,16 @@ if [ -n "$WT_PATH" ]; then
         ;;
     esac
   fi
+  # Drop the grouping folders (feat/, fix/, ...) the removal left empty, stopping at the main checkout's parent.
+  STOP_DIR=$(dirname "$(git worktree list --porcelain | sed -n '1s/^worktree //p')")
+  PARENT_DIR=$(dirname "$WT_PATH")
+  case "$PARENT_DIR" in
+    "$STOP_DIR"/*)
+      while [ "$PARENT_DIR" != "$STOP_DIR" ] && rmdir "$PARENT_DIR" 2>/dev/null; do
+        PARENT_DIR=$(dirname "$PARENT_DIR")
+      done
+      ;;
+  esac
 fi
 
 # delete the merged local branch
@@ -107,7 +135,7 @@ if [ -n "$BRANCH_FLAG" ]; then
 fi
 
 # remote branch — ask first unless --yes
-if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+if [ "$NO_REMOTE" -eq 0 ] && git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
   if [ "$YES" -eq 1 ]; then
     echo "== deleting remote branch: origin/$BRANCH"
     git push origin --delete "$BRANCH"

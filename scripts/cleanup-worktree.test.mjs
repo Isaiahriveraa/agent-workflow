@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -90,3 +90,14 @@ for (const options of [{}, { path: 'feature with spaces' }, { submodule: true }]
     assert.equal(git(main, 'worktree', 'list', '--porcelain').includes(worktree), false);
   });
 }
+
+test('ignored dependencies do not block a safe cleanup', (t) => {
+  const { main, worktree, git, cleanup } = fixture(t);
+  mkdirSync(join(worktree, 'node_modules', 'pkg'), { recursive: true });
+  writeFileSync(join(worktree, 'node_modules', 'pkg', 'index.js'), 'x\n');
+  writeFileSync(join(main, '.git', 'info', 'exclude'), 'node_modules/\n');
+  const result = cleanup();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(existsSync(worktree), false);
+  assert.equal(git(main, 'branch', '--list', 'feature').trim(), '');
+});

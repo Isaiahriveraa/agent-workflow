@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, realpathSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const script = fileURLToPath(new URL('./worktree-status.sh', import.meta.url));
+
+// gh state per branch, as `gh pr list --json headRefName,state,headRefOid --jq ... @tsv` would print it.
+const PR_STATES = {
+  'merged-clean': 'MERGED',
+  'merged-dirty': 'MERGED',
+  'merged-deps': 'MERGED',
+  'merged-ahead': 'MERGED',
+  'feat/grouped': 'MERGED',
+  'open-clean': 'OPEN',
+  dev: 'MERGED',
+};
 
 function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'worktree-status-')));
@@ -22,80 +33,179 @@ function fixture(t) {
   });
   const main = join(root, 'main');
   git(root, 'init', '-b', 'main', main);
-  git(main, 'commit', '--allow-empty', '-m', 'Initial');
+  writeFileSync(join(main, '.gitignore'), 'node_modules/\n.env\nAGENTS.md\n');
+  git(main, 'add', '.');
+  git(main, 'commit', '-m', 'Initial');
 
-  const addBranch = (name, { merge = false, dirty = false } = {}) => {
-    const path = join(root, name);
+  // The PR's head is the commit the branch had when it was "merged"; commits made later are unpushed.
+  const prHeads = {};
+  const addBranch = (name, { merge = false, dirty = false, ignored = [], commitAfterPr = false, landCopy = false, at } = {}) => {
+    const path = join(root, at ?? name);
     git(main, 'worktree', 'add', '-b', name, path);
     git(path, 'commit', '--allow-empty', '-m', `Work on ${name}`);
-    if (merge) {
-      git(main, 'merge', '--no-ff', name, '-m', `Merge ${name}`);
+    prHeads[name] = git(path, 'rev-parse', 'HEAD').trim();
+    if (merge) git(main, 'merge', '--no-ff', name, '-m', `Merge ${name}`);
+    if (commitAfterPr) {
+      writeFileSync(join(path, `${name}.txt`), 'later\n');
+      git(path, 'add', '.');
+      git(path, 'commit', '-m', `Later work on ${name}`);
+      if (landCopy) git(main, 'cherry-pick', git(path, 'rev-parse', 'HEAD').trim());
     }
     if (dirty) writeFileSync(join(path, 'scratch.txt'), 'local\n');
+    for (const file of ignored) {
+      mkdirSync(dirname(join(path, file)), { recursive: true });
+      writeFileSync(join(path, file), 'x\n');
+    }
     return path;
   };
 
-  // Fake gh: reports PR state per branch the way `gh pr list --jq` would.
   const bin = join(root, 'bin');
   mkdirSync(bin);
-  writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash
-case "$*" in
-  *"--head merged-clean"*|*"--head merged-dirty"*) echo MERGED ;;
-  *"--head open-clean"*) echo OPEN ;;
-  *) echo null ;;
-esac
-`);
-  chmodSync(join(bin, 'gh'), 0o755);
+  const writeGh = () => {
+    const rows = Object.entries(PR_STATES)
+      .map(([branch, state]) => `${branch}\t${state}\t${prHeads[branch] ?? '0000000000000000000000000000000000000000'}`)
+      .join('\n');
+    writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash\ncat <<'ROWS'\n${rows}\nROWS\n`);
+    chmodSync(join(bin, 'gh'), 0o755);
+  };
 
-  const status = (overrides = {}) => spawnSync('bash', [script], {
-    cwd: main,
-    env: { ...env, PATH: `${bin}:${process.env.PATH}`, ...overrides },
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  return { addBranch, status, main };
+  const run = (args = [], overrides = {}) => {
+    writeGh();
+    return spawnSync('bash', [script, ...args], {
+      cwd: main,
+      env: { ...env, PATH: `${bin}:${process.env.PATH}`, ...overrides },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  };
+  return { addBranch, run, main, git, root };
 }
 
 function rowFor(output, branch) {
-  return output.split('\n').find((line) => line.includes(` ${branch} `)) ?? '';
+  return output.split('\n').find((line) => line.split(/\s+/)[1] === branch) ?? '';
 }
 
 test('merged and clean worktree is marked for cleanup', (t) => {
-  const { addBranch, status } = fixture(t);
+  const { addBranch, run } = fixture(t);
   addBranch('merged-clean', { merge: true });
-  const result = status();
+  const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.match(rowFor(result.stdout, 'merged-clean'), /^merged\s+merged-clean\s+clean\s+cleanup\s/);
 });
 
 test('open worktree is kept', (t) => {
-  const { addBranch, status } = fixture(t);
+  const { addBranch, run } = fixture(t);
   addBranch('open-clean');
-  const result = status();
+  const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.match(rowFor(result.stdout, 'open-clean'), /^open\s+open-clean\s+clean\s+keep\s/);
 });
 
-test('merged worktree with local files is kept and counted', (t) => {
-  const { addBranch, status } = fixture(t);
+test('merged worktree with untracked files is kept and counted', (t) => {
+  const { addBranch, run } = fixture(t);
   addBranch('merged-dirty', { merge: true, dirty: true });
-  const result = status();
+  const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(rowFor(result.stdout, 'merged-dirty'), /^merged\s+merged-dirty\s+[1-9]\d*\s+keep-dirty\s/);
+  assert.match(rowFor(result.stdout, 'merged-dirty'), /^merged\s+merged-dirty\s+1\s+keep-dirty\s/);
+});
+
+test('verbose lists the files that make a worktree dirty', (t) => {
+  const { addBranch, run } = fixture(t);
+  addBranch('merged-dirty', { merge: true, dirty: true });
+  const result = run(['-v']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^\s+\?\? scratch\.txt$/m);
+});
+
+test('ignored dependencies do not count, but ignored secrets do', (t) => {
+  const { addBranch, run } = fixture(t);
+  addBranch('merged-deps', { merge: true, ignored: ['node_modules/a/index.js', 'web/node_modules/b.js'] });
+  addBranch('merged-dirty', { merge: true, ignored: ['.env'] });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(rowFor(result.stdout, 'merged-deps'), /\sclean\s+cleanup\s/);
+  assert.match(rowFor(result.stdout, 'merged-dirty'), /\s1\s+keep-dirty\s/);
+});
+
+test('repository-configured disposable files do not count', (t) => {
+  const { addBranch, run, git, main } = fixture(t);
+  git(main, 'config', '--add', 'worktree.disposable', 'AGENTS.md');
+  addBranch('merged-deps', { merge: true, ignored: ['AGENTS.md'] });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(rowFor(result.stdout, 'merged-deps'), /\sclean\s+cleanup\s/);
+});
+
+test('commits made after the PR merged keep the worktree', (t) => {
+  const { addBranch, run } = fixture(t);
+  addBranch('merged-ahead', { commitAfterPr: true });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(rowFor(result.stdout, 'merged-ahead'), /^merged\s+merged-ahead\s+clean\s+keep-unpushed\s/);
+});
+
+test('commits whose change already landed in a base branch do not block cleanup', (t) => {
+  const { addBranch, run } = fixture(t);
+  addBranch('merged-ahead', { commitAfterPr: true, landCopy: true });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(rowFor(result.stdout, 'merged-ahead'), /^merged\s+merged-ahead\s+clean\s+cleanup\s/);
+});
+
+test('base branches are never cleaned, even with a merged PR', (t) => {
+  const { addBranch, run } = fixture(t);
+  addBranch('dev', { merge: true });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(rowFor(result.stdout, 'dev'), /^base\s+dev\s+-\s+-\s/);
+});
+
+test('a branch without a PR whose commits are in a base branch is in-base', (t) => {
+  const { addBranch, run } = fixture(t);
+  addBranch('no-pr-landed', { merge: true });
+  addBranch('no-pr-work');
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(rowFor(result.stdout, 'no-pr-landed'), /^in-base\s+no-pr-landed\s+clean\s+cleanup\s/);
+  assert.match(rowFor(result.stdout, 'no-pr-work'), /^no-pr\s+no-pr-work\s+clean\s+keep\s/);
 });
 
 test('main checkout is labelled main and never cleaned', (t) => {
-  const { status, main } = fixture(t);
-  const result = status();
+  const { run, main } = fixture(t);
+  const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.match(rowFor(result.stdout, 'main'), /^main\s+main\s+-\s+-\s/);
   assert.ok(result.stdout.includes(main));
 });
 
-test('without gh the PR state is unknown and nothing is cleaned', (t) => {
-  const { addBranch, status } = fixture(t);
-  addBranch('merged-clean', { merge: true });
-  const result = status({ PATH: '/usr/bin:/bin' });
+test('without gh the PR state is unknown and unlanded work is kept', (t) => {
+  const { addBranch, run } = fixture(t);
+  addBranch('open-clean');
+  const result = run([], { PATH: '/usr/bin:/bin' });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(rowFor(result.stdout, 'merged-clean'), /^unknown\s+merged-clean\s+clean\s+keep\s/);
+  assert.match(rowFor(result.stdout, 'open-clean'), /^unknown\s+open-clean\s+clean\s+keep\s/);
+});
+
+test('--clean --yes removes only cleanup worktrees and their empty group folder', (t) => {
+  const { addBranch, run, git, main, root } = fixture(t);
+  const grouped = addBranch('feat/grouped', { merge: true });
+  const dirty = addBranch('merged-dirty', { merge: true, dirty: true });
+  const open = addBranch('open-clean');
+  const result = run(['--clean', '--yes']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /^removed\s+feat\/grouped$/m);
+  assert.equal(existsSync(grouped), false);
+  assert.equal(existsSync(join(root, 'feat')), false);
+  assert.equal(git(main, 'branch', '--list', 'feat/grouped').trim(), '');
+  assert.ok(existsSync(dirty));
+  assert.ok(existsSync(open));
+});
+
+test('--clean without confirmation removes nothing', (t) => {
+  const { addBranch, run } = fixture(t);
+  const path = addBranch('merged-clean', { merge: true });
+  const result = run(['--clean']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Nothing removed/);
+  assert.ok(existsSync(path));
 });

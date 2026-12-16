@@ -280,9 +280,11 @@ cleanup. It is safe to repeat.
    ~/.agents/scripts/worktree-status.sh
    ```
 
-   It prints one line per worktree: STATE (`merged`, `open`, `closed`, `no-pr`,
-   `unknown`), DIRTY (`clean` or a count of local files), and ACTION (`cleanup`,
-   `keep-dirty`, `keep`). Act on that output; do not re-derive PR state by hand.
+   It prints one line per worktree: STATE (`merged`, `in-base`, `open`, `closed`,
+   `no-pr`, `unknown`, `base`), CHANGES (`clean` or a count of local files), and
+   ACTION (`cleanup`, `keep-dirty`, `keep-unpushed`, `keep`). Ignored dependencies
+   and build output do not count as changes; `-v` lists the files that do. Act on
+   that output; do not re-derive PR state by hand.
 2. For each `merged` worktree, check its linked issue's Done when against the merged
    result, then set the card as the table above says.
 3. For each `cleanup` line, remove the worktree and its local branch:
@@ -290,6 +292,9 @@ cleanup. It is safe to repeat.
    ```sh
    ~/.agents/scripts/cleanup-worktree.sh "<branch>"
    ```
+
+   `worktree-status.sh --clean` does this for every `cleanup` line at once, after
+   one confirmation, and leaves remote branches alone.
 
    The script refuses worktrees with uncommitted or ignored files and keeps the
    remote branch unless you answer yes. If it refuses, report the files and leave
