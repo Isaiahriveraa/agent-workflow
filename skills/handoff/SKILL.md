@@ -71,6 +71,8 @@ Also check if the session produced or referenced **context artifacts** (plans, r
 
 ### 3. Write content
 
+Read [Writing for agents](../writing-for-agents/SKILL.md) and apply it to the handoff. If there is an approved implementation plan, link it and include only execution context it does not already cover. Before saving, check that an agent without this conversation can identify the next action, its prerequisites, and how to verify completion.
+
 Open the generated file and fill in the scaffold. The `handoffs` generator
 profile is the structural source of truth: preserve its frontmatter and
 complete the generated structure rather than replacing it with a separately
