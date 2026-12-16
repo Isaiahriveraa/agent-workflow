@@ -1,0 +1,33 @@
+const { basename } = require('node:path');
+
+const FIRST_WRITE = 'Workflow: Match Quick, Small, or Full to the task. For a shared contract, schema, or ownership change, name callers and guarantees, look for reuse, and consult references/software-design.md. Use codebase-design for a real boundary decision; for shared UI, reuse components and semantic tokens.';
+const TEST_REFACTOR = 'Workflow: Before finishing, audit changed tests using references/test-cleanup.md. Name the behavior and plausible regression each test catches, compare nearby coverage, and prefer extending an existing test. Keep uncertain coverage; do not remove tests without scoped authorization.';
+const VERIFY = 'Workflow: At wrap-up, report what checks actually ran and what remains uncertain. For shared changes, say whether verification exercised the interface callers use.';
+
+function consequential(command) {
+  return /(?:^|[\s;&|])(?:git\s+(?:commit|push|switch|checkout|reset\s+--hard|clean\s+-[^\s]*f|worktree\s+(?:add|move|remove))|gh\s+(?:pr\s+(?:create|merge)|release\s+create)|rm\s+[^\n;&|]*-[^\s]*r[^\s;&|]*)(?=$|[\s;&|])/.test(command ?? '');
+}
+
+function evaluate(event, state) {
+  if (event.phase === 'before' && consequential(event.command)) {
+    return ['Workflow: Confirm your explicit approval for this action and scope. Plan approval authorizes implementation, not commit, push, or publication.'];
+  }
+  if (!event.path) return [];
+  if (event.phase === 'before' && !state.started) {
+    state.started = true;
+    return [FIRST_WRITE];
+  }
+  if (event.phase !== 'after') return [];
+  const reminders = [];
+  if (!state.changed) {
+    state.changed = true;
+    reminders.push(VERIFY);
+  }
+  if (!state.tests && (/(?:^|[\\/])(?:__tests__|tests?)(?:[\\/]|$)/i.test(event.path) || /(?:\.(?:test|spec)\.|^test_|_test\.|_spec\.)/i.test(basename(event.path)))) {
+    state.tests = true;
+    reminders.push(TEST_REFACTOR);
+  }
+  return reminders;
+}
+
+module.exports = { evaluate };
