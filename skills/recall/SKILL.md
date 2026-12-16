@@ -41,7 +41,7 @@ When this command is invoked:
     - Continue verification before proposing a course of action; do not ask for approval yet.
 
 2. **If no parameters provided**, branch on the `recent handoffs:` listing in the Metadata block:
-   - **Empty** — no handoffs exist; tell the user and ask for a path in prose.
+   - **Empty** — keep this read-only. Reconstruct the named project or current worktree from relevant conversation context, scoped Git status/diff/log, and known project artifacts. For dirty worktree analysis, follow `recall-worktree`. Separate verified state from reported intent and unknowns. Give the next likely step without starting it; ask for a project or handoff path only if scope or intent remains unclear. Stop here instead of entering Step 2.
    - **Exactly one entry** — confirm with `ask_user_question`: "Resume this handoff?" with options "Resume `<filename>` (Recommended)" and "Pick a different path". Do NOT call `ask_user_question` with a single option (the tool requires ≥2).
    - **Two or more entries** — present the top 4 filenames as `ask_user_question` options (a free-text "Other" row is appended automatically by the tool; do not list it manually).
 
