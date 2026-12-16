@@ -68,6 +68,8 @@ The Project tracks status, priority, and effort. GitHub's native fields track is
 
 Browse [skills/](skills/) for the full collection. For motion work, start with [animate](skills/animate/SKILL.md) on the web, [animate-expo](skills/animate-expo/SKILL.md) in Expo, or [review-animations](skills/review-animations/SKILL.md) for existing motion. Reusable commands live in [commands/](commands/) and specialist agent definitions in [agents/](agents/). Availability depends on your tool.
 
+For optional workflow upgrades, use [Create a verification skill](skills/create-verification-skill/SKILL.md) to prove one app flow, [No Prose](skills/no-prose/SKILL.md) to test whether instructions help, or [Show Me Your Work](skills/show-me-your-work/SKILL.md) to keep a local decision trail on longer runs.
+
 ## Verify and share
 
 Run `npm test` for the hub tests.

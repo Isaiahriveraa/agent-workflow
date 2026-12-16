@@ -99,6 +99,10 @@ For how to choose the next issue, read [the shared workflow contract](../../refe
 
 - **Handoff to new session** → **`/skill:handoff`** — compact conversation into handoff doc. Shorthand: **`/skill:ch`** — same flow, optional description.
 - **Stop an active mode or workflow** → **`/skill:cancel`** — triggered by "cancel", "stop", or "abort".
+- **Create a repeatable app verification recipe** → **`/skill:create-verification-skill`** — prove one real user flow with the repo’s existing tools, saved evidence, and cleanup.
+- **Test whether agent instructions help** → **`/skill:no-prose`** — compare two instruction variants on real tasks with blinded grading.
+- **Record decisions during a long run** → **`/skill:show-me-your-work`** — keep a local evidence trail, not a transcript.
+- **Learn from a repeated mistake** → **`/skill:retro`** — propose one improvement and prefer a check that catches the past mistake.
 - **Resume from handoff** → **`/skill:recall`** — pick up where a handoff left off.
 - **Recall dirty work without a handoff** → **`/rw [worktree-path]`** / **`/skill:recall-worktree`** — a lightweight read-only subagent returns the detailed story, changed-file evidence, and context freshness assessment to the main agent. Does not resume implementation.
 
