@@ -14,6 +14,8 @@ than the full roster. Spawn nothing a diff gives no reason for.
    docs/prose only, config/build, dependencies.
 3. For each changed function a caller depends on, read its signature and one representative call site. Can you tell what data goes in and what the function does without tracing where the data came from? If not, check the relevant callers, cite the exact name or comment that obscures intent, and suggest the smallest fix using [code clarity](../../../references/code-clarity.md) and [software design](../../../references/software-design.md). This check does not require another reviewer.
 
+4. For a risky change to a shared contract, dependency, or lifecycle, trace affected consumers beyond the diff, including indirect callers and the pinned dependency behavior when relevant. Name the one or two assumptions the change relies on. Run the smallest existing test or local check that exercises each assumption through a real consumer. Report the command and result, or mark the assumption **unproven** and say what prevented the check. This step does not authorize edits, extra reviewers, or checks against live systems.
+
 ### Step 3b: Choose lenses per concern
 
 Pick from this roster using the triggers. A lens runs only when a trigger is
