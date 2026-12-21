@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create worktree-local context artifacts with truthful, profile-based scaffolds."""
+"""Create context artifacts and resolve handoffs for recall."""
 
 import argparse
 import datetime
@@ -119,19 +119,89 @@ def template(art_type: str, title: str, date_str: str, time_str: str, iso_date=N
     return generic_template(art_type, title, date_str, time_str)
 
 
-def git_root() -> pathlib.Path | None:
+def git_output(*args: str, cwd: pathlib.Path | None = None) -> str:
     try:
-        result = subprocess.run(["git", "rev-parse", "--show-toplevel"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True)
-        return pathlib.Path(result.stdout.strip())
+        return subprocess.check_output(["git", *args], cwd=cwd, stderr=subprocess.DEVNULL, text=True).strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
-        return None
+        return ""
 
 
+def context_route(root: pathlib.Path) -> tuple[pathlib.Path, bool]:
+    """Return the artifact root and whether explicit containment is required."""
+    result = subprocess.run(
+        ["git", "config", "--local", "--null", "--get-all", "agent.contextRoot"],
+        cwd=root, capture_output=True, text=True,
+    )
+    local = root / "context"
+    if result.returncode == 1 and not result.stderr:
+        return local, False
+    if result.returncode != 0:
+        raise SystemExit(f"Error: could not read agent.contextRoot: {result.stderr.strip()}")
+    values = result.stdout.removesuffix("\0").split("\0")
+    if len(values) == 1:
+        try:
+            target = configured_context(root.resolve(), values[0])
+            if target is not None:
+                return target, True
+        except (OSError, RuntimeError):
+            pass
+    raise SystemExit(
+        f"Error: invalid agent.contextRoot ({', '.join(repr(value) for value in values)}). "
+        'Use git config --local --replace-all agent.contextRoot local for a context/ folder inside the worktree, '
+        'or git config --local --replace-all agent.contextRoot "/absolute/path/to/context-checkout" '
+        'for a separate Git checkout.'
+    )
+
+
+def configured_context(root: pathlib.Path, value: str) -> pathlib.Path | None:
+    if value == "local":
+        target = (root / "context").resolve()
+        if root in target.parents and (not target.exists() or target.is_dir()):
+            return target
+    elif pathlib.Path(value).is_absolute():
+        checkout = pathlib.Path(value).resolve(strict=True)
+        if checkout != root and checkout.is_dir():
+            top = git_output("rev-parse", "--show-toplevel", cwd=checkout)
+            if top and checkout == pathlib.Path(top).resolve():
+                return checkout
+    return None
+
+
+def contained_path(path: pathlib.Path, root: pathlib.Path) -> pathlib.Path:
+    resolved = path.resolve()
+    if not resolved.is_relative_to(root):
+        raise SystemExit(f"Error: {path} points outside {root}. Use a path inside the validated checkout.")
+    return resolved
+
+
+def recall(context: pathlib.Path, requested: str, configured: bool) -> None:
+    folder = context / "handoffs"
+    if configured:
+        folder = contained_path(folder, context)
+    if not requested:
+        paths = sorted(folder.glob("*.md"), reverse=True)
+        for path in [p for p in paths if not p.is_symlink() and p.is_file()][:5]:
+            print(path)
+        return
+    path = pathlib.Path(requested).expanduser()
+    if configured:
+        if path.parts[:2] == ("context", "handoffs"):
+            path = context.joinpath(*path.parts[1:])
+        elif path.parts[:1] == ("handoffs",):
+            path = context / path
+        elif not path.is_absolute():
+            path = folder / path
+        path = contained_path(path, folder)
+    if not path.is_file():
+        raise SystemExit(f"Error: handoff not found: {path}")
+    print(path.absolute())
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Create a worktree-local context artifact.")
-    parser.add_argument("--type", choices=TYPES, required=True, dest="art_type")
+    parser = argparse.ArgumentParser(description=__doc__)
+    operation = parser.add_mutually_exclusive_group(required=True)
+    operation.add_argument("--type", choices=TYPES, dest="art_type")
+    operation.add_argument("--recall", nargs="?", const="", metavar="HANDOFF", help="List recent handoffs or resolve one path without writing.")
     parser.add_argument("--topic", nargs="*", dest="topic_flag", help="Topic for the generated file")
     parser.add_argument("topic", nargs="*", help="Topic for the generated file")
     return parser.parse_args()
@@ -170,15 +240,21 @@ def bundle_files(kind: str, title: str, date_str: str, time_str: str) -> dict[st
 
 def main() -> None:
     args = parse_args()
+    git_root = git_output("rev-parse", "--show-toplevel")
+    if not git_root and args.recall is None:
+        sys.exit("Error: artifact creation requires a Git worktree.")
+    root = pathlib.Path(git_root) if git_root else pathlib.Path.cwd()
+    uses_context_route = args.recall is not None or args.art_type in ("plans", "handoffs")
+    context, configured = context_route(root) if git_root and uses_context_route else (root / "context", False)
+    if args.recall is not None:
+        recall(context, args.recall, configured)
+        return
     raw_topic = " ".join(args.topic_flag or args.topic).strip() or "untitled"
-    title, root = readable(raw_topic), git_root()
-    if root is None:
-        print("Error: artifact creation requires a Git worktree.", file=sys.stderr)
-        sys.exit(1)
+    title = readable(raw_topic)
     now = datetime.datetime.now()
     date_str, time_str = f"{now:%Y-%m-%d}", display_time(now)
     if args.art_type == "glossary":
-        folder = root / "context" / "glossary"
+        folder = context / "glossary"
         filepath = folder / "glossary.md"
         folder.mkdir(parents=True, exist_ok=True)
         term = f"**{title}**: <!-- Definition. -->\n"
@@ -195,7 +271,10 @@ def main() -> None:
             print(f"Created: {filepath}")
         return
     if args.art_type in ("plans", "issues", "designs"):
-        folder = root / "context" / args.art_type / slug(raw_topic)
+        folder = context / args.art_type / slug(raw_topic)
+        if configured:
+            folder = contained_path(folder, context)
+            contained_path(folder / "00-index.md", context)
         files = bundle_files(args.art_type, title, date_str, time_str)
         if folder.exists():
             print(f"Already exists: {folder}")
@@ -207,9 +286,11 @@ def main() -> None:
             (folder / name).write_text(content, encoding="utf-8")
             print(f"Created: {folder / name}")
         return
-    folder = root / "context" / args.art_type
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = context / args.art_type
     filepath = folder / f"{iso_filename(now)}_{slug(raw_topic)}{'.md'}"
+    if configured:
+        filepath = contained_path(filepath, context)
+    filepath.parent.mkdir(parents=True, exist_ok=True)
     if filepath.exists():
         print(f"Already exists: {filepath}")
         return

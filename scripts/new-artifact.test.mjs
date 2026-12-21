@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { afterEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +28,87 @@ function run(root, ...args) {
 function createdPaths(output) {
 	return [...output.matchAll(/^Created: (.+)$/gm)].map((match) => match[1]);
 }
+
+function configure(root, target) {
+	execFileSync("git", ["config", "--local", "agent.contextRoot", target], { cwd: root });
+}
+
+function invoke(root, ...args) {
+	return spawnSync("python3", [writer, ...args], { cwd: root, encoding: "utf8" });
+}
+
+function assertBlocked(app, setting) {
+	configure(app, setting);
+	for (const args of [["--type", "plans", "calendar"], ["--type", "handoffs", "calendar"],
+		["--recall"], ["--recall", "context/handoffs/calendar.md"]]) {
+		const result = invoke(app, ...args);
+		assert.notEqual(result.status, 0);
+		assert.match(result.stderr, /agent\.contextRoot.*git config --local/s);
+		assert.equal(result.stdout, "");
+	}
+}
+
+function assertRouting(app, context) {
+	const lookup = invoke(app, "--recall");
+	assert.equal(lookup.status, 0, lookup.stderr);
+	assert.equal(lookup.stdout, "");
+	assert.equal(fs.existsSync(path.join(context, "handoffs")), false, "recall must not scaffold");
+	const plan = invoke(app, "--type", "plans", "calendar");
+	assert.equal(plan.status, 0, plan.stderr);
+	assert.deepEqual(createdPaths(plan.stdout), [path.join(context, "plans", "calendar", "00-index.md")]);
+	const handoff = invoke(app, "--type", "handoffs", "calendar");
+	assert.equal(handoff.status, 0, handoff.stderr);
+	const [file] = createdPaths(handoff.stdout);
+	assert.equal(path.dirname(file), path.join(context, "handoffs"));
+	assert.equal(invoke(app, "--recall").stdout.trim(), file);
+	assert.equal(invoke(app, "--recall", `context/handoffs/${path.basename(file)}`).stdout.trim(), file);
+}
+
+describe("project context routing", () => {
+	it("uses the configured checkout rather than a stale context link", () => {
+		const app = fs.realpathSync(makeRepo());
+		const legacy = path.join(makeRepo(), "main", "context");
+		fs.mkdirSync(path.join(legacy, "handoffs"), { recursive: true });
+		const legacyNote = path.join(legacy, "handoffs", "calendar.md");
+		fs.writeFileSync(legacyNote, "legacy");
+		fs.symlinkSync(legacy, path.join(app, "context"));
+		const context = fs.realpathSync(makeRepo());
+		configure(app, context);
+		assertRouting(app, context);
+		const staleRecall = invoke(app, "--recall", legacyNote);
+		assert.notEqual(staleRecall.status, 0);
+		assert.match(staleRecall.stderr, /outside/);
+		assert.deepEqual(fs.readdirSync(legacy), ["handoffs"]);
+		assert.deepEqual(fs.readdirSync(path.dirname(legacyNote)), ["calendar.md"]);
+	});
+
+	it("rejects invalid, empty, or local-with-external-link settings without fallback", () => {
+		const app = fs.realpathSync(makeRepo());
+		const context = fs.realpathSync(makeRepo());
+		fs.symlinkSync(context, path.join(app, "context"));
+		for (const invalid of [path.join(app, "missing"), app, "", "local", "relative/path"]) {
+			assertBlocked(app, invalid);
+		}
+		assert.deepEqual(fs.readdirSync(context), [".git"]);
+	});
+
+	it("keeps following an existing worktree link when the setting is unset", () => {
+		const app = fs.realpathSync(makeRepo());
+		const target = fs.realpathSync(makeRepo());
+		const link = path.join(app, "context");
+		fs.symlinkSync(target, link);
+		assertRouting(app, link);
+		assert.ok(fs.existsSync(path.join(target, "plans", "calendar", "00-index.md")));
+	});
+
+	for (const setting of [undefined, "local"]) {
+		it(`keeps notes under the current worktree when the setting is ${setting ?? "unset"}`, () => {
+			const root = fs.realpathSync(makeRepo());
+			if (setting) configure(root, setting);
+			assertRouting(root, path.join(root, "context"));
+		});
+	}
+});
 
 describe("new-artifact.py", () => {
 	it("creates a canonical timestamped ADR path with frontmatter", () => {
