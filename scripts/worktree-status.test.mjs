@@ -8,7 +8,7 @@ import test from 'node:test';
 
 const script = fileURLToPath(new URL('./worktree-status.sh', import.meta.url));
 
-// gh state per branch, as `gh pr list --json headRefName,state,headRefOid --jq ... @tsv` would print it.
+// The mock returns only the requested head, including the PR's base and repository.
 const PR_STATES = {
   'merged-clean': 'MERGED',
   'merged-dirty': 'MERGED',
@@ -36,6 +36,8 @@ function fixture(t) {
   writeFileSync(join(main, '.gitignore'), 'node_modules/\n.env\nAGENTS.md\n');
   git(main, 'add', '.');
   git(main, 'commit', '-m', 'Initial');
+  git(main, 'remote', 'add', 'origin', 'git@github.com:test/project.git');
+  git(main, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
 
   // The PR's head is the commit the branch had when it was "merged"; commits made later are unpushed.
   const prHeads = {};
@@ -63,9 +65,17 @@ function fixture(t) {
   mkdirSync(bin);
   const writeGh = () => {
     const rows = Object.entries(PR_STATES)
-      .map(([branch, state]) => `${branch}\t${state}\t${prHeads[branch] ?? '0000000000000000000000000000000000000000'}`)
+      .map(([branch, state]) => `${branch}\t${state}\t${prHeads[branch] ?? '0'}\tmain\tfalse\thttps://github.com/test/project/pull/12`)
       .join('\n');
-    writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash\ncat <<'ROWS'\n${rows}\nROWS\n`);
+    writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash
+[[ -z $GH_UNAVAILABLE ]] || exit 127
+while [[ $# -gt 0 && $1 != --head ]]; do shift; done
+if [[ -n $STALE && -e $HOME/queried ]]; then exit 1; fi
+touch "$HOME/queried"
+awk -v branch="$2" '$1 == branch' <<'ROWS'
+${rows}
+ROWS
+`);
     chmodSync(join(bin, 'gh'), 0o755);
   };
 
@@ -144,12 +154,12 @@ test('commits made after the PR merged keep the worktree', (t) => {
   assert.match(rowFor(result.stdout, 'merged-ahead'), /^merged\s+merged-ahead\s+clean\s+keep-unpushed\s/);
 });
 
-test('commits whose change already landed in a base branch do not block cleanup', (t) => {
+test('a cherry-picked equivalent does not establish an exact merged head', (t) => {
   const { addBranch, run } = fixture(t);
   addBranch('merged-ahead', { commitAfterPr: true, landCopy: true });
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(rowFor(result.stdout, 'merged-ahead'), /^merged\s+merged-ahead\s+clean\s+cleanup\s/);
+  assert.match(rowFor(result.stdout, 'merged-ahead'), /^merged\s+merged-ahead\s+clean\s+keep-unpushed\s/);
 });
 
 test('base branches are never cleaned, even with a merged PR', (t) => {
@@ -166,7 +176,7 @@ test('a branch without a PR whose commits are in a base branch is in-base', (t) 
   addBranch('no-pr-work');
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(rowFor(result.stdout, 'no-pr-landed'), /^in-base\s+no-pr-landed\s+clean\s+cleanup\s/);
+  assert.match(rowFor(result.stdout, 'no-pr-landed'), /^in-base\s+no-pr-landed\s+clean\s+keep\s/);
   assert.match(rowFor(result.stdout, 'no-pr-work'), /^no-pr\s+no-pr-work\s+clean\s+keep\s/);
 });
 
@@ -181,7 +191,7 @@ test('main checkout is labelled main and never cleaned', (t) => {
 test('without gh the PR state is unknown and unlanded work is kept', (t) => {
   const { addBranch, run } = fixture(t);
   addBranch('open-clean');
-  const result = run([], { PATH: '/usr/bin:/bin' });
+  const result = run([], { GH_UNAVAILABLE: '1' });
   assert.equal(result.status, 0, result.stderr);
   assert.match(rowFor(result.stdout, 'open-clean'), /^unknown\s+open-clean\s+clean\s+keep\s/);
 });
@@ -199,6 +209,22 @@ test('--clean --yes removes only cleanup worktrees and their empty group folder'
   assert.equal(git(main, 'branch', '--list', 'feat/grouped').trim(), '');
   assert.ok(existsSync(dirty));
   assert.ok(existsSync(open));
+});
+
+test('batch cleanup rechecks a stale report before removal', (t) => {
+  const { addBranch, run } = fixture(t);
+  const path = addBranch('merged-clean', { merge: true });
+  const result = run(['--clean', '--yes'], { STALE: 'yes' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, /cleanup/);
+  assert.ok(existsSync(path));
+});
+
+test('locked checkout is never a cleanup candidate', (t) => {
+  const { addBranch, run, main, git } = fixture(t);
+  const path = addBranch('merged-clean', { merge: true });
+  git(main, 'worktree', 'lock', path);
+  assert.doesNotMatch(rowFor(run().stdout, 'merged-clean'), /cleanup/);
 });
 
 test('--clean without confirmation removes nothing', (t) => {

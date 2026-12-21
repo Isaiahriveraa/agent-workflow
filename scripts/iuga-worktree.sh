@@ -9,8 +9,8 @@
 # with lowercase words joined by hyphens (see branch-name-rules.sh; existing
 # branches are not name-checked). Environment words (production, staging, prod)
 # are allowed in IUGA branch names; artifact words (prototype, plan) are not.
-# Reuse the main checkout's parent when named <project>-worktrees; otherwise
-# the destination defaults to <repo-parent>/<repo-name>-worktrees/<branch path>.
+# worktree-path.sh selects the default destination. Set IUGA_CONTEXT_REPO
+# when the private context lives outside the expected sibling directory.
 #
 # Beyond `git worktree add`, the script provisions what the checkout needs to
 # run immediately: dependencies, links to the private iuga-context checkout,
@@ -64,12 +64,8 @@ CONTEXT_REPO="${IUGA_CONTEXT_REPO:-$CONTEXT_PARENT/iuga-context}"
 }
 CONTEXT_REPO="$(cd "$CONTEXT_REPO" && pwd -P)"
 
-BRANCH_PATH="$(printf '%s' "$BRANCH" | sed 's#^refs/heads/##')"
 if [ -z "$DEST" ]; then
-  case "$(basename "$REPO_PARENT")" in
-    *-worktrees) DEST="$REPO_PARENT/$BRANCH_PATH" ;;
-    *) DEST="$REPO_PARENT/$(basename "$REPO_ROOT")-worktrees/$BRANCH_PATH" ;;
-  esac
+  DEST=$(bash "$SCRIPT_DIR/worktree-path.sh" "$BRANCH")
 fi
 DEST="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$DEST")"
 
@@ -154,6 +150,10 @@ mkdir -p "$DEST/docs"
 ln -s "$CONTEXT_REPO" "$DEST/context"
 ln -s context/AGENTS.md "$DEST/AGENTS.md"
 ln -s ../context/system-map "$DEST/docs/system-map"
+
+# Manual review removal needs the original target, not the current shell's context setting.
+GIT_DIR_PATH=$(git -C "$DEST" rev-parse --absolute-git-dir)
+( set -C; printf '%s\n' "$CONTEXT_REPO" > "$GIT_DIR_PATH/iuga-context-target" )
 
 printf '\n== IUGA worktree ready: %s\n' "$DEST"
 printf '   cd %q\n' "$DEST"

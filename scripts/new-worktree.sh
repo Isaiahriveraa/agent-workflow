@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # new-worktree.sh — create a worktree in the repo's organized worktree home.
 #
-# RULE: reuse the main checkout's parent when named <project>-worktrees;
-# otherwise use <repo-parent>/<repo-name>-worktrees/, following the branch path:
+# worktree-path.sh selects the home. Local worktree.layout=normalized uses
+# <project>/worktrees/<branch>. Legacy examples:
 #   feat/merch-page      → <repo>-worktrees/feat/merch-page
 #   prototype/checkout   → <repo>-worktrees/prototype/checkout
 # The branch prefix is the organizing folder. New branch names must follow
@@ -37,19 +37,8 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/branch-name-rules.sh"
 
-# main checkout root — resolves correctly even when run from inside a linked worktree
-# (git-common-dir always points at the main checkout's .git), so every worktree lands in the same home
-REPO_ROOT=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-REPO_PARENT=$(dirname "$REPO_ROOT")
-
-# branch path: strip refs/heads/; slashes become subdirectories under the worktree home
-BRANCH_PATH=$(echo "$BRANCH" | sed 's#^refs/heads/##')
-
 if [ -z "$DEST" ]; then
-  case "$(basename "$REPO_PARENT")" in
-    *-worktrees) DEST="$REPO_PARENT/$BRANCH_PATH" ;;
-    *) DEST="$REPO_PARENT/$(basename "$REPO_ROOT")-worktrees/$BRANCH_PATH" ;;
-  esac
+  DEST=$(bash "$SCRIPT_DIR/worktree-path.sh" "$BRANCH")
 fi
 
 if [ -e "$DEST" ]; then
