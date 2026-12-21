@@ -24,7 +24,7 @@ Indivisible:
 <not claimed | the reason a split is impossible, with the check that proves it>
 
 Review gate:
-<review ran | marker matched and review skipped | skipped: <reason>>
+<reviewed: type and scope | reused: matching evidence and scope | skipped or unknown: reason and gaps>
 
 Files:
 - path/to/file

@@ -11,17 +11,7 @@ You are tasked with resuming work from a handoff document through an interactive
 
 ## Input
 
-`$ARGUMENTS` — path to a handoff document (e.g. `context/handoffs/<filename>.md`). If omitted, the skill lists available handoffs from the current worktree's `context/handoffs/` directory and asks which to resume from.
-
-## Metadata
-
-```!
-echo "### recent (read only in case of empty user input)"
-echo "recent handoffs:"
-# List latest handoffs from the worktree's context directory
-GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || echo .)"
-find "$GIT_ROOT/context/handoffs" -maxdepth 1 -type f -name '*.md' -print 2>/dev/null | sort -r | head -5
-```
+`$ARGUMENTS` — optional path to a handoff (e.g. `context/handoffs/<filename>.md`). Resolve it before reading. With no path, list recent handoffs and ask which to resume.
 
 ## Flow
 
@@ -31,16 +21,15 @@ find "$GIT_ROOT/context/handoffs" -maxdepth 1 -type f -name '*.md' -print 2>/dev
 
 ### Step 1: Input Handling
 
-When this command is invoked:
+From the app worktree, run `python3 ~/.agents/scripts/new-artifact.py --recall`. If a path was supplied, pass it as a single quoted argument to `--recall`. This only looks up paths; it does not create files or directories. It uses the same `agent.contextRoot` setting as `/implementation-plan` and `/ch`, or the existing worktree `context/handoffs/` path when unset. If lookup fails, show the error and stop; do not treat failure as an empty listing or search a fallback folder.
 
-1. **If the path to a handoff document was provided**:
-   - If a handoff document path was provided as a parameter, skip the default message
-   - Immediately read the handoff document FULLY using the Read tool
-   - Immediately read any research or plan documents it links to under `context/`. Read these critical files DIRECTLY using the Read tool - do NOT invoke skills for this initial reading phase.
+1. **If a path was provided**:
+   - Read the returned handoff path fully using the Read tool.
+   - Resolve relative links from the handoff's directory and read linked plan or research files directly. Keep app Git checks in the app checkout, not the note checkout.
    - Begin the analysis process by ingesting relevant context from the handoff document, reading additional files it mentions
     - Continue verification before proposing a course of action; do not ask for approval yet.
 
-2. **If no parameters provided**, branch on the `recent handoffs:` listing in the Metadata block:
+2. **If no path was provided**, use the returned listing:
    - **Empty** — keep this read-only. Reconstruct the named project or current worktree from relevant conversation context, scoped Git status/diff/log, and known project artifacts. For dirty worktree analysis, follow `recall-worktree`. Separate verified state from reported intent and unknowns. Give the next likely step without starting it; ask for a project or handoff path only if scope or intent remains unclear. Stop here instead of entering Step 2.
    - **Exactly one entry** — confirm with `ask_user_question`: "Resume this handoff?" with options "Resume `<filename>` (Recommended)" and "Pick a different path". Do NOT call `ask_user_question` with a single option (the tool requires ≥2).
    - **Two or more entries** — present the top 4 filenames as `ask_user_question` options (a free-text "Other" row is appended automatically by the tool; do not list it manually).
@@ -62,28 +51,24 @@ When this command is invoked:
    - Open Questions or Blockers
    - Verification Status and Success Criteria
 
-2. **Spawn focused research agents**:
-   After reading all critical handoff/plan/research documents directly, spawn the agents below in parallel using the Agent tool. Wait for ALL agents to complete before proceeding.
-
-   ```
-   Task 1 - Gather artifact context:
-   Read all artifacts mentioned in the handoff.
-   1. Read plans, research, ADRs, designs, and FRDs listed in "Active Goal" or "Relevant Files"
-   2. Read implementation plans referenced
-   3. Read any research documents mentioned
-   4. Read ADRs linked in Locked Decisions
-   5. Extract key requirements and decisions
-   Use tools: Read
-   Return: Summary of artifact contents and key decisions
-   ```
-
-3. **Wait for ALL agents to complete** before proceeding
+2. **Reconstruct the active goal in this session.** Read the relevant linked plans, research, designs and decision records. Extract requirements, unresolved questions and locked decisions. Do not re-read unrelated artifacts.
+3. **Resolve gaps.** Only delegate a bounded question when [authorized and available](../../AGENTS.md#pick-the-speed-before-coding). Verify any returned evidence before relying on it.
 4. **Verify current state**:
    - Read files from "Work Completed" section completely to validate changes are still present
    - Read files from "Relevant Files" to verify listed paths and roles match current state
    - Use git log or git diff if needed to check commit history since handoff
    - Re-read implementation files mentioned to confirm current state matches handoff expectations
    - Read any new related files discovered during research
+
+### Step 2b: Check the Work Is Still Needed
+
+Fetch the latest `origin` and check, against live GitHub and the default branch:
+
+- Was the thread's PR already merged or closed?
+- Does the problem still exist on the default branch, or was it fixed, removed, or replaced?
+- Is a teammate already further along on the same change?
+
+When the evidence clearly says the work is obsolete, recommend dropping it and list what would be closed or cleaned up (PRs, issues, worktrees, processes this work started). Do not close or delete anything until the user approves. When it is a borderline call, continue. If the branch is old but still needed, use the [modernize skill](../modernize/SKILL.md) before building on it.
 
 ### Step 3: Synthesize and Present Analysis
 
@@ -217,7 +202,7 @@ User: /skill:recall context/handoffs/2026-07-04_12-38-06_webhook-validation.md
 Assistant: Let me read and analyze that handoff document...
 
 {Reads handoff completely}
-{Spawns research agents}
+{Checks the handoff against current evidence}
 {Waits for completion}
 {Reads identified files}
 

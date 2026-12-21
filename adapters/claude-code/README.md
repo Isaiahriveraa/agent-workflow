@@ -21,7 +21,7 @@ This directory contains Claude Code-specific operational assets.
 - session continuity: `bridged` through shared continuity helpers and project-local runtime state
 
 ## Canonical Boundary
-- Workflow policy lives in `prompts/`, `commands/`, and `AGENTS.md`.
+- [AGENTS.md](../../AGENTS.md#authority-and-conflict-resolution) routes to the policy owners. Commands and hooks apply those rules; they never grant approval.
 - Claude is the strongest repo-managed adapter boundary in this repo: native commands, native agents, native hooks, and validated local settings.
 - Files in this adapter may improve Claude Code ergonomics, but they must not become the source of truth for workflow behavior.
 - `~/.claude/settings.json` remains Claude-local configuration, but required `~/.agents` access fields are part of the validated adapter contract.

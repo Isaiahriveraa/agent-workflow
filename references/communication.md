@@ -4,6 +4,10 @@ How agents report planning, implementation, and research to the human. Everyday 
 
 Center reports on observable behavior, interfaces, data contracts, and key decisions. Explain the idea before the terminology and put the big ideas first. Keep it proportional: no walls of text, no narrating routine edits, and no diffs or line-by-line walkthroughs unless the human asks or is learning from the code. When feedback changes part of a flow, explain the downstream effects and update only the affected agreements.
 
+## Writing in the user's voice
+
+For text published under the user's account, write in first person as the user. This includes issue and PR bodies, GitHub comments, review replies, commit messages and messages to people. Preserve their reasoning and simplify the explanation. Never mention an assistant, write “the maintainer decided” or “the user prefers”, or present the decision as your own. If intent is unclear, ask before posting. Drafting does not authorize publication.
+
 ## Behavior-First Sequence
 
 1. **Problem** — what we're solving, why it matters, who it affects.
@@ -16,7 +20,9 @@ Center reports on observable behavior, interfaces, data contracts, and key decis
 
 ## Report Shapes
 
-**Planning** — Issue / request reference → Proposed Approach → up to 3 Decisions to Challenge → Material Risks → Coverage of Done when. The issue already owns the problem, desired behavior, and acceptance checklist; reference them rather than retelling them. Explain the technical approach in plain language first, with code-level details in the plan unless requested. For a direct request without an issue, add only the context needed to understand the plan.
+**Direction** — Use [plan](../skills/plan/SKILL.md#show-the-decision-not-the-investigation) for the short recommendation.
+
+**Implementation planning** — Lead with the behavior and architectural change. Mention material risks, how you'll verify the change, and the recommended worktree in one approval request. Keep code details in the technical plan unless requested. Don't repeat the issue.
 
 **Implementation** — What Changed → Before → After Behavior → up to 3 Decisions → Failure Boundaries → Verification Evidence → (code on request). Quick and Small work: outcome, verification, and the main file touched.
 

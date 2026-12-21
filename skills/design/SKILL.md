@@ -1,6 +1,6 @@
 ---
 name: design
-description: "Use when framing a product problem before issues exist. Writes the overview. An implementation plan belongs to plan."
+description: "Use when framing a product problem before issues exist. Writes the overview. Use plan for a concise direction and implementation-plan for code decisions."
 ---
 
 # Design

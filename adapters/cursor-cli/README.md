@@ -10,7 +10,7 @@ This directory documents the Cursor CLI (`cursor-agent`) integration boundary.
 ## Loading Behavior (verified empirically, cursor-agent 2026.10.16)
 - Cursor CLI does **not** auto-load `~/.cursor/AGENTS.md` into the system context. The rule bridge is what makes the hub contract load globally.
 - Cursor CLI **does** load `AGENTS.md` from the workspace root — a symlink to `~/.agents/AGENTS.md` placed in a project root works directly (verified: contract heading and rule names were quoted accurately).
-- Skills are discovered from `~/.cursor/skills/` (user skills); Cursor's built-in skills live separately in `~/.cursor/skills-cursor/`.
+- The per-skill bridge uses `~/.cursor/skills/`. Built-ins live separately in `~/.cursor/skills-cursor/`. [Current skill documentation](https://cursor.com/docs/context/skills) also lists `~/.agents/skills/` for local discovery. A missing bridge alone does not prove a skill is unavailable. Check the installed client before generating links.
 
 ## Deliberately Not Managed
 - `~/.cursor/cli-config.json` (operator-local permissions, display, model settings)
@@ -35,7 +35,7 @@ This directory documents the Cursor CLI (`cursor-agent`) integration boundary.
 - This profile describes what the hub currently manages for Cursor, not every upstream Cursor capability.
 
 ## Canonical Boundary
-- Workflow policy lives in `prompts/`, `commands/`, and `AGENTS.md`.
+- [AGENTS.md](../../AGENTS.md#authority-and-conflict-resolution) routes to the policy owners. The Cursor rule loads the contract rather than redefining it.
 - Files in this adapter document the Cursor integration; they must not become the source of truth for workflow behavior.
 
 ## Usage

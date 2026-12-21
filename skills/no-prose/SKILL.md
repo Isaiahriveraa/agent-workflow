@@ -1,6 +1,6 @@
 ---
 name: no-prose
-description: "Compare two versions of agent instructions with a small blinded eval. Use when explicitly asked whether a rule or skill earns its place."
+description: "Use when explicitly asked whether a rule or skill earns its place. Compare two versions of the instructions in a small blinded evaluation."
 disable-model-invocation: true
 ---
 # No Prose

@@ -41,17 +41,17 @@ is requested.
 
 Use the parts of this route that answer the current question:
 
-1. **`/design`** — frame the problem (a brief that ends in invest, explore, defer, or stop), then write the what-and-why overview: vision, goals, scope, MoSCoW, flow, domain, and ordered slices. Brief and overview become the parent issue. Never an implementation plan.
+1. **`/plan`** — recommend behavior, architecture and reuse. Approval settles direction only. For deeper discovery, **`/design`** — frame the problem (a brief that ends in invest, explore, defer, or stop), then write the what-and-why overview: vision, goals, scope, MoSCoW, flow, domain, and ordered slices. Brief and overview become the parent issue. Never an implementation plan.
 2. **`/skill:to-issues`** — split the approved overview into delivery issues (user story, flow, edge cases, acceptance criteria), run the CRUD check, and on approval of the split create them as sub-issues on the product's GitHub Project.
-3. **`/plan [issue]`** — when an issue is taken, plan how to answer it against today's code; approval means build. `/research` answers a Research issue's question. Nothing is planned before an issue is taken.
+3. **`/implementation-plan [issue]`** — when an issue is taken, plan how to answer it against today's code; approval means build. `/research` answers a Research issue's question. Direct Full requests can skip issues.
 4. **`/implement [issue]`** — build the taken issue from its approved plan, moving its card on the Project. Commit and PR approval stay with the user.
 5. **Small, obvious fix?** → follow AGENTS.md **Pick the speed before coding** (Quick or Small); the full design/issue/plan path is for work that benefits from those handoffs.
 6. **Sharpening an idea first?** → **`/skill:grill-with-docs`** — interview against the codebase. Writes glossary and ADRs to `context/`.
 7. **Need to see or try the experience?** → **`/skill:prototype`** — discovery mode explores one flow cheaply; visual-comparison mode presents finished-quality alternatives when appearance or motion is the question. Record observations and return to design or the selected plan; selection does not authorize production work.
 8. **Standalone cited research?** → **`/skill:research`** — answer a concrete question using local evidence and primary sources; a standalone question needs no delivery queue.
-9. **Ready to build?** → Build it. Use TDD (`/skill:tdd`), clean the diff (`/skill:code-judgment`), let the `hardener` agent add failure tests, review changes (`/skill:code-review`), then ship with `/wf-auto` for agent-built work or `/wf` when the user reviews.
+9. **Ready to build?** → Follow [speed and delegation rules](../../AGENTS.md#pick-the-speed-before-coding) and [implementation checks](../implement/SKILL.md#finish). A build request does not authorize publication.
 
-Each stage owns a different question: design says what problem to solve, an issue records the agreed behavior, a plan chooses how to change this repository, and delivery implements one approved issue. Downstream stages reuse upstream intent and investigate only what their stage needs.
+Each stage owns a different question: design says what problem to solve, an issue records the agreed behavior, an implementation plan chooses how to change this repository, and delivery implements one approved issue. Downstream stages reuse upstream intent and investigate only what their stage needs.
 
 For how to choose the next issue, read [the shared workflow contract](../../references/workflow.md). The product's GitHub Project is the source of truth; Ready issues are not automatically safe to run in parallel. After feedback and integration, refresh the evidence and hand off the next item without starting it.
 
@@ -68,7 +68,7 @@ For how to choose the next issue, read [the shared workflow contract](../../refe
 
 - **Clean and simplify a diff before review** → **`/skill:code-judgment`** — behavior-preserving cleanup: dead code, YAGNI, names, comments, module shape, cohesion/coupling. Includes authorized automatic test cleanup with retrospective Keep / Rewrite / Delete evidence and behavior contracts over implementation pins. Runs after implementation, before `code-review`.
 
-- **Full code review** → **`/skill:code-review`** — start at `SKILL.md`, which routes by mode and loads stage-specific references only as needed. Choose `--runner subagents|opencode|omp` (default: ask). Independent reviewers and an adjudicator validate behavioral and concrete readability/design findings; the existing `complexity-reviser` directly performs authorized scoped test cleanup with retrospective Keep / Rewrite / Delete evidence. Unrelated design revisions retain proposal first, parent evaluation and authorization, behavior-preserving implementation, tests, then fresh independent validation. Fresh independent validation also follows automatic cleanup. No overlapping cleaner agent. Review-only and `--no-revise` skip cleanup; implementation ownership stays unchanged. Behavior-changing fixes require the user's decision, including during hardening. External OpenCode/OMP runs use `--review-only --report <path>`; OpenCode has `scripts/opencode-review.mjs`, while OMP uses verified installed Herdr/CLI dispatch.
+- **Full code review** → **`/skill:code-review`** — start at `SKILL.md`, which routes by mode and loads stage-specific references only as needed. Select a runner only when delegation is authorized and available. Otherwise follow the skill's labeled self-review route. Independent reviewers and an adjudicator validate behavioral and concrete readability/design findings; the existing `complexity-reviser` directly performs authorized scoped test cleanup with retrospective Keep / Rewrite / Delete evidence. Unrelated design revisions retain proposal first, parent evaluation and authorization, behavior-preserving implementation, tests, then fresh independent validation. Fresh independent validation also follows automatic cleanup. No overlapping cleaner agent. Review-only and `--no-revise` skip cleanup; implementation ownership stays unchanged. Behavior-changing fixes require the user's decision, including during hardening. External OpenCode/OMP runs use `--review-only --report <path>`; OpenCode has `scripts/opencode-review.mjs`, while OMP uses verified installed Herdr/CLI dispatch.
 - **Question what a branch's code means, or critique it interactively** → **`/skill:pair-reviewer <branch-or-worktree>`** — resolves the target, gathers its plan, commit history, and code, then answers the current question in short plain conversation and stops, critiquing only when asked. Invokes `codebase-design` for a proportional design lens; ask to learn a principle for a concrete example from the target. Depth follows you: evidence, provenance, and the review method in `REVIEW-THINKING.md` come on request. Ask it to "probe me" and it hints at a defect instead of naming it, so you guess first. Read-only on the target; available to Claude when requested by name.
 - **Security audit** → **`/skill:security-review`**.
 
@@ -76,7 +76,7 @@ For how to choose the next issue, read [the shared workflow contract](../../refe
 
 - **Organize a workspace so agents can find context or resume work** → **`/skill:icm-architect`** — build or restructure a file-based workspace with a short entry point, links to existing docs (such as the design system), and task notes. For code interfaces and dependency boundaries, use `codebase-design` instead.
 
-- **Codebase survey → implementation plans** → **`/skill:improve`** — read-only audit, prioritized findings, executor-ready plans in `plans/`. Audit only — planning lives in `/plan`.
+- **Codebase survey → implementation plans** → **`/skill:improve`** — read-only audit, prioritized findings, executor-ready plans in `plans/`. Audit only — technical planning lives in `/implementation-plan`.
 - **Module, backend, schema, or architecture design** → **`/skill:codebase-design`** — ownership, invariants, information hiding, two real design alternatives, failure/change probes, and verification. Use for meaningful interface or dependency changes; routine CRUD/local fixes need only a quick existing-owner check. Technical guidance within the active workflow, not permission to implement or bypass approval.
 
 ## Frontend implementation
@@ -90,7 +90,7 @@ For how to choose the next issue, read [the shared workflow contract](../../refe
 
 ## Planning & execution
 
-- **Plan work** → **`/plan [issue]`** — the implementation plan for a taken issue or a direct Full request, answering each acceptance criterion against current code.
+- **Plan implementation** → **`/implementation-plan [issue]`** — the implementation plan for a taken issue or a direct Full request, answering each acceptance criterion against current code.
 - **Overview → issues** → **`/skill:to-issues`** — splits an approved overview into delivery issues and creates them on the GitHub Project once the split is approved.
 - **Research next work or a named question** → **`/skill:research`** — reuse local evidence, investigate only the missing facts, and link the findings to the selected item.
 - **Split a big task across parallel subagents** → **`/skill:orchestration`** — propose the split, get approval, give each worker a self-contained prompt, review every result, and send corrections back to the worker.
@@ -117,12 +117,13 @@ For how to choose the next issue, read [the shared workflow contract](../../refe
 - **Organize or update Jira work (Codex only, `~/.codex/skills`)** → **`jira-tpm`** — inspect the live project, write actionable tickets, set real priorities and blockers, and verify the board after edits.
 - **Re-derive a codebase's design decisions** → **`/skill:rederive`** — user-invoked only; learn through Socratic problems and incremental constraints using repository history and structure.
 - **Capture a future idea** → **`/skill:later`** — record a future improvement note in `future/` without implementing.
-- **Show what this Herdr tab is doing on the Board** → **`/skill:board`** — record goal, current step, next steps and blockers for this tab's card. Model-invoked during work; it does not replace the plan.
-- **Commit + PR in one flow** → **`/wf`** command (commit skill, then pr skill) when I reviewed the work; **`/wf-auto`** (commit-review, then pr) for agent-produced work.
+- **Herdr tab board** → When requested, use the [board helper](../../herdr/scripts/board.mjs) with `show` to read the tab's status or `set` for an authorized update. A board entry does not replace the plan.
+- **Commit + PR in one flow** → **`/wf`** command (commit skill, then pr skill) when I reviewed the work; **`/wf-auto`** (commit-review, then pr) for agent-produced work. Check [authorization for each action](../../AGENTS.md#authority-and-conflict-resolution).
 
 ## Quick utilities
 
 - **Resolve merge conflicts** → **`/skill:resolving-merge-conflicts`** — structured conflict resolution.
+- **Update an old PR or branch** → **`/skill:modernize`** — checks the idea still fits the base, then rebases, recommends a rework, or recommends closing. A conflict already in progress uses `resolving-merge-conflicts`.
 - **Dirty tree too big to commit** → **`/skill:split-dirty-worktree`** — inventory uncommitted changes and group them into concerns; dependent concerns require `gh stack` and a named branch-stack proposal, while independent concerns may use separate worktrees. Plan the commits for each branch. Read-only until approved, or end to end when the user says to just split it (autonomous mode); every PR opens as a draft. Hands the plan to `commit` and `pr`.
 - **Commit (you review)** → **`/skill:commit`**: fast atomic commits with no subagents.
 - **Commit (agent work, independent check)** → **`/skill:commit-review`**: same grouping, plus commit-pr-reviewer approval and an optional code-review gate. Stage whole files when all changes belong to one concern and use hunk staging only for mixed-concern files. Splitting is responsibility-first: the plan opens with a responsibility inventory, and a subject that joins two stories with "and" is a failure condition.

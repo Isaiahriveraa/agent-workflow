@@ -1,11 +1,13 @@
 ---
 name: writing
-description: "Use when drafting text a person will read, once the reply is longer than a sentence. Sets the prose rules."
+description: "Use when writing docs, plans, substantial reports, published messages, UI copy or error messages. Ordinary chat uses AGENTS.md."
 ---
 
 # Writing
 
 > Say the thing. Then stop.
+
+For text under the user's account, follow [the user's voice](../../references/communication.md#writing-in-the-users-voice).
 
 The reader has a task and a short attention span. Plain English is not shallow
 thinking; it is thinking the reader can check.

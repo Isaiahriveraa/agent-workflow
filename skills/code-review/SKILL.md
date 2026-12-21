@@ -11,7 +11,11 @@ Review changes using independent adversarial contexts. The goal is not to summar
 
 ## Start Here: Select Mode and Load References
 
-This file owns shared policy and routing. Read references only when their stage is needed; do not load the entire directory. Reference paths are relative to this skill root. Helpers, templates, and `${SKILL_DIR}` continue to refer to the skill root, not `references/`.
+First apply [review and delegation authority](../../AGENTS.md#pick-the-speed-before-coding). Honor skips. For an unchanged scope, reuse verified coverage of the required review type unless a fresh pass was requested. Recheck changed dependencies and integration points. If independent review is unauthorized or unavailable, inspect the diff in session for reachable failures, caller guarantees and design risks. Report “self-review, not independent” and stop before runner selection or dispatch. This cannot satisfy a mandatory independent grouping check.
+
+For a findings-only advisory request, use the supplied read-only scope. Report evidence and limitations directly. Do not run writing stages, create artifacts, ask for a runner or start the full pipeline. These instructions do not replace the delegated `--review-only --report` protocol.
+
+For other reviews, this file owns routing. Read references only when their stage is needed; do not load the entire directory. Reference paths are relative to this skill root. Helpers, templates, and `${SKILL_DIR}` continue to refer to the skill root, not `references/`.
 
 1. Parse scope and flags below. For every mode, read [setup](references/setup.md) and run Steps 1-2. Stop if the selected scope has no changes. Then read [triage](references/triage.md): read the diff, split it into concerns, and pick only the reviewers its triggers call for. Triage decides every spawn below, including the hardener and adjudicator.
 2. **Observe-only (`--review-only --report <path>`):** do not ask for a runner or dispatch again. Read [review process](references/review-process.md) for Steps 4, 6, and 7; load [deep review](references/deep-review.md) only for specialists triage selected. Finish with Step 13 in [reporting](references/reporting.md), using Step 9 only for findings formatting. Do not load or execute hardening, revision, external dispatch, or QA.
@@ -98,7 +102,7 @@ Scope resolution is delegated to the bundled helper at Step 1 — it depends on 
 
 ### Flags
 - `--fix` — apply verified fixes after approval of their behavior changes and add regression tests; this flag is not behavior-change approval
-- `--no-revise` — skip the default complexity revision pass (used by the commit gate, which must not edit code)
+- `--no-revise` — skip complexity revision only. This does not disable hardening or guarantee a read-only review.
 - `--artifact` — write a persistent Markdown review document
 - `--review-only --report <path>` — observe-only review for a delegated run (Step 13 in `references/reporting.md`). Runs Steps 1, 2, and 4-7; no hardener, revision, fixer, or QA. Writes `findings.md` and a `REVIEW-REPORT v1` block to `<path>`. Requires `--report`.
 - `--runner ask|subagents|opencode|omp` — where this review runs; overrides the default runner for this run (see Runner).
@@ -151,7 +155,7 @@ There is no fixed trio and no deep mode. Triage (`references/triage.md`) reads e
 
 ## Final Principles
 
-- One implementation result, one adversarial-test pass (hardener), three independent adversarial reviews, one complexity revision, one validating apply step, one human QA pass.
+- Let scope, authorization and triage determine the stages and reviewers. Recheck affected behavior after any edits; do not repeat unchanged checks by default.
 - Search for falsifying examples rather than confirming examples.
 - Preserve context separation between author, reviewers, reviser, and fixer.
 - Review both local behavior and repository-wide contracts.

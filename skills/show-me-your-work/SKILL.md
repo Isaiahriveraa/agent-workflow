@@ -1,6 +1,6 @@
 ---
 name: show-me-your-work
-description: "Keep a local decision log for a long migration, investigation, or unattended run. Use when explicitly asked for an audit trail."
+description: "Use when explicitly asked for an audit trail. Keep a local decision log for a long migration, investigation or unattended run."
 disable-model-invocation: true
 ---
 # Show Me Your Work

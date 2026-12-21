@@ -7,7 +7,7 @@ description: "Use when opening or stacking a pull request. Writes the descriptio
 
 The goal of this skill is to craft **Senior Developer Pull Requests**: PRs where concerns are cleanly separated, responsibilities are unambiguous, and reviewing is effortless. Reviewers should understand the human/system rationale in seconds, see exactly how behavior changes without deciphering code trivia, and have total confidence in merging.
 
-You do **not** need to decide ahead of time whether to run `/pr`, `/pr split`, or `/pr stack`. By default, this skill inspects your branch diff, **auto-detects the optimal PR strategy**, and consults the `commit-pr-reviewer` subagent for approval before touching any Git state.
+You do **not** need to decide ahead of time whether to run `/pr`, `/pr split`, or `/pr stack`. By default, this skill inspects your branch diff, **auto-detects the optimal PR strategy**, and prepares a read-only proposal for the required strategy check.
 
 ---
 
@@ -18,6 +18,10 @@ Before drafting or rewriting a PR title or description, read and apply the
 to existing PRs. Keep the template below, but write for a reviewer who missed
 the discussion: say what changes, explain why with a concrete example when it
 helps, and distinguish checks that ran from checks still pending.
+
+Write a title that says what the change does for someone, not how it was built.
+For example, write `perf(server): cut websocket frames by 70% with compression`,
+not `perf(server): negotiate permessage-deflate on the websocket`.
 
 ## The 3 Senior Developer PR Strategies
 
@@ -71,7 +75,7 @@ Within each PR, **each commit addresses exactly one logical unit**. A single PR 
 
 ## Auto-Detection & Approval Gate
 
-**The skill MUST inspect and write the strategy, and get commit-pr-reviewer approval, before touching Git state, creating branches, or opening PRs.** The reviewer checks quality; the human's approval to publish comes from invoking this skill or saying so, never from the reviewer.
+**Prepare the strategy read-only.** Follow [approval boundaries](../../AGENTS.md#authority-and-conflict-resolution). Push and PR creation require separate authorization. One explicit request can cover both. A planning request, skill invocation alone or reviewer PASS is not permission to publish. Respect placement and commit approvals for every strategy.
 
 ### Step 1: Discovery & Analysis
 Run read-only inspection commands:
@@ -129,11 +133,11 @@ Draft PR Description(s) (include `## Stack Context` only for Strategy 2 PRs):
 ## Stack Context
 - <How this PR contributes to the stack's overall goal and what it builds on or enables.>
 --------------------------------------------------------------------------------
-commit-pr-reviewer approval required before creating branches, worktrees, stacks, or PRs.
+Required before mutation: independent strategy PASS and user authorization for the proposed actions.
 ```
 
 ### Step 3: Approval Gate
-Consult the `commit-pr-reviewer` subagent for approval on this plan, in pull request mode. Create nothing until it approves. Give it the `git diff --shortstat <base>...HEAD` total; it returns REVISE for a single-PR plan over budget. Review can be skipped only for a single PR within budget, never for a stack or an over-budget branch.
+If delegation is unauthorized or the reviewer is unavailable, stop at the proposal and report the missing check. Otherwise ask `commit-pr-reviewer` in pull request mode to check grouping, dependencies and budget, not to repeat code review. Supply `git diff --shortstat <base>...HEAD`. A single PR over budget requires revision. Reuse a PASS only for the same strategy and unchanged inputs. A code-review skip does not waive this check.
 
 The final report gives the PR URL(s), the strategy used, and the reviewer's verdict.
 
@@ -203,7 +207,7 @@ Explain the purpose of this layer within the larger change: how it contributes t
 
 ### Executing Strategy 1: Single PR
 1. Confirm commits on the branch are clean and granular (`git log --oneline <base>..HEAD`).
-2. Push branch: `git push -u origin <branch>`.
+2. If a push is needed and authorized, run `git push -u origin <branch>`. If needed but not authorized, stop before pushing.
 3. Create draft PR:
    ```bash
    gh pr create --draft --base <base> --title "<type>(<scope>): <summary>" --body-file <temp-body-file>
@@ -230,7 +234,7 @@ Explain the purpose of this layer within the larger change: how it contributes t
 2. In each worktree, stage and commit only that concern's files using atomic commit discipline.
 3. Verify each worktree independently (`npm test`, `git diff --stat`).
 4. Push each branch and open a draft PR targeting `<base>` directly.
-5. Each PR reviews and merges independently. Once merged, the merge sync in `references/workflow.md` removes its worktree. Run `~/.agents/scripts/worktree-status.sh` to see which worktrees are merged, then clean up the `cleanup` lines with `~/.agents/scripts/cleanup-worktree.sh <branch-name>`.
+5. Each PR is reviewed and merged independently. After merge, follow [verified local cleanup](../../references/worktrees.md#verified-local-cleanup). Report any checkout kept and why.
 
 ---
 

@@ -24,6 +24,8 @@ from the approved plan.
 
 ## The flow
 
+Start with [plan](../skills/plan/SKILL.md) for a concise recommendation. Approval settles direction only. Reuse it as the overview for a split when behavior and slices are clear. The detailed Frame and Overview requirements below apply to deeper `design` work, not every planning conversation.
+
 1. **Frame** (`design`) — is this the right problem, and is it worth doing?
    Output: a problem brief. I decide: invest, explore more, defer, or stop.
 2. **Overview** (`design`) — extend the same design with the proposed experience,
@@ -33,11 +35,11 @@ from the approved plan.
 3. **Split** (`to-issues`) — each slice becomes a delivery issue a teammate or
    agent can pick up cold. My approval of the split creates the issues as
    sub-issues of the parent, with "blocked by" links, on the Project.
-4. **Take an issue** (`plan`, then `implement`) — the agent writes the
+4. **Take an issue** (`implementation-plan`, then `implement`) — the agent writes the
    implementation plan only now, against today's code, and shows how it answers
    each acceptance criterion. My approval of that plan means build it.
 
-Nothing technical is planned until the delivery issue is taken. An unknown
+Discuss architecture and dependencies early. Defer code-level planning until a delivery issue is taken or a direct Full build is requested. An unknown
 that could sink the work becomes a **Research** issue: a time-boxed question
 that ends in a decision and is picked up early.
 
@@ -290,17 +292,15 @@ cleanup. It is safe to repeat.
 3. For each `cleanup` line, remove the worktree and its local branch:
 
    ```sh
-   ~/.agents/scripts/cleanup-worktree.sh "<branch>"
+   ~/.agents/scripts/cleanup-worktree.sh --no-remote "<branch>"
    ```
 
    `worktree-status.sh --clean` does this for every `cleanup` line at once, after
    one confirmation, and leaves remote branches alone.
 
-   The script refuses worktrees with uncommitted or ignored files and keeps the
-   remote branch unless you answer yes. If it refuses, report the files and leave
-   the worktree in place. Never add `--force` without your explicit OK. Your
-   standing request for merged worktree cleanup covers this worktree and its local
-   branch. It does not cover remote branches, unmerged work, or discarded changes.
+   Follow [verified local cleanup](worktrees.md#verified-local-cleanup). The executor
+   checks again. `in-base` alone is not permission. On refusal, report why and
+   leave the checkout in place. Never retry with `--force`.
 4. Report the worktrees removed, the cards moved, and anything kept and why.
 
 Nothing runs between sessions. Merges are picked up the next time a step above
@@ -309,7 +309,7 @@ runs; a card already moved by a built-in workflow stays as it is.
 ## Technical planning: apply PSD
 
 A taken delivery issue or a direct Full-speed request needs an approved plan
-before implementation. Use [plan](../skills/plan/SKILL.md) to apply
+before implementation. Use [implementation-plan](../skills/implementation-plan/SKILL.md) to apply
 [Software Design](software-design.md) before choosing the approach. Quick and
 Small work does not need a plan. My approval means build; a material change
 to the approved approach returns for approval.
@@ -321,7 +321,7 @@ to the approved approach returns for approval.
 2. Read the issue, comments, and relevant current code. If the promised behavior
    conflicts with the code, or a product decision is missing, bring the exact
    question to me. Never silently rewrite the issue to fit an implementation.
-3. For a delivery issue, write the technical plan with `plan` only now. Lead with
+3. For a delivery issue, write the technical plan with `implementation-plan` only now. Lead with
    approach, meaningful tradeoffs, and risks; follow with affected modules,
    data/API changes, failures, and tests. Reference each Done when item rather
    than copying the issue narrative. My approval means build.
@@ -347,16 +347,17 @@ commit message, or code comment; published text must stand on its own.
 | Action | Approved by |
 |---|---|
 | Invest in a framed problem | Me |
-| Overview scope | Me |
+| Overview scope | Me; direction only |
 | The split, which also creates the issues on the Project | Me |
-| Implementation plan for a taken issue | Me; approval means build |
+| Technical plan for a taken issue or direct Full build | Me; build the approved scope once placement is settled |
+| Walkthrough | Accepts the result only; see `AGENTS.md` **Authority and conflict resolution** |
 | Worktree placement | `AGENTS.md` **Choose the worktree before implementation** |
 | Code review | `AGENTS.md` **Pick the speed before coding** |
 | Deleting tests | Me, or my task-scoped cleanup authorization |
 | Commit | Me (`commit`); `commit-review` only for unattended work |
-| Push or open a PR | Me; invoking `/pr`, `/wf`, or `/wf-auto` counts |
+| Push or open a PR | Me, for each requested action; a workflow name alone does not approve unrelated actions |
 | Move cards for taken, PR-open, and verified-merged work | Automatic (**Keep the board and worktrees current**) |
-| Remove a merged worktree and its local branch | Automatic through the merge sync; deleting a remote branch or using `--force` needs me |
+| Remove a verified merged worktree and its local branch | Only through checked merge sync. Force and remote deletion require separate explicit permission. |
 | Close, delete, or archive issues; merge; start the next issue | Me, every time |
 
 Reviewer agents check quality; they never grant these approvals.

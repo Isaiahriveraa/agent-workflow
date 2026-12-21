@@ -47,7 +47,7 @@ Briefly summarize accepted improvements and verification to the user. Do not req
 
 Not run with `--review-only`: revision and fixes are applied by the implementer's harness from the report (see OpenCode Dispatch in `external-runners.md`).
 
-The complexity revision runs by default. Skip it only with `--no-revise` — the commit gate passes it so review never edits code at commit time.
+For a full review that permits edits, complexity revision runs by default. Skip it only with `--no-revise` in that mode. This flag alone does not disable hardening. The [advisory commit gate](../../commit-review/references/review-gate.md) uses findings-only review and never enters this step.
 
 Apply in order:
 

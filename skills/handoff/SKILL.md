@@ -41,9 +41,7 @@ Copy values verbatim — do not reformat the timezone offset.
 
 ### 1. Create the file
 
-Resolve the current Git worktree root, then create the handoff under its local
-`context/handoffs/` directory. The writer creates `context/` and the artifact
-directory when absent.
+Run the writer from the project worktree. It uses the repository's `agent.contextRoot` setting, or the existing worktree `context/handoffs/` path when unset. Use the path it prints. If it fails, report its setup instructions and stop without writing a fallback handoff.
 
 Run this to create the handoff file:
 
@@ -53,7 +51,7 @@ python3 ~/.agents/scripts/new-artifact.py \
   "<description>"
 ```
 
-Where `<description>` is a short slug of what you were working on (from `$ARGUMENTS`, or auto-generated from context). If `$ARGUMENTS` is empty, use a brief topic summary.
+Where `<description>` is a short slug of what you were working on (from `$ARGUMENTS`, or auto-generated from context). If `$ARGUMENTS` is empty, use a brief topic summary. Link shared artifacts relative to the handoff and identify the app by repository, branch, and commit rather than an absolute checkout path.
 
 ### 2. Recover context
 

@@ -1,55 +1,20 @@
-# Pre-Commit Review Gate
+# Pre-commit review gate
 
-Optional code-review pass before planning commits. Advisory only: it surfaces findings and never blocks or auto-fixes.
+This optional advisory check reports findings only. It never stages files, edits the worktree, writes markers or authorizes a commit. The independent grouping check in [commit-review](../SKILL.md#workflow) is separate.
 
-### When to run
+## Decide whether to review
 
-Compute a fingerprint of the changes to be committed and compare it to the
-last-reviewed marker stored at `.git/code-review.marker`.
+Apply [review and delegation rules](../../../AGENTS.md#pick-the-speed-before-coding). Honor explicit skips and default skips before asking for reviewers. Report skips as skips, not successful reviews. A request for a fresh review overrides reuse.
 
-* If the current fingerprint matches the marker, the exact changes were
-  already reviewed — skip the gate and proceed to planning.
-* Otherwise, run the review unless it is skipped (see SKILL.md).
+## Inspect the proposed scope without changing it
 
-### Fingerprint
+Use read-only evidence from this checkout. Keep filenames intact, including spaces and newlines.
 
-Fingerprint the full change set that would be committed, including untracked
-files so brand-new code is reviewed:
+- Identify the baseline commit and intended paths or hunks. Disable automatic index refresh for each comparison. Inspect the staged snapshot with `git -c diff.autoRefreshIndex=false diff --cached --no-ext-diff --no-textconv` and unstaged changes with `git -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv`. A combined diff can hide changes that cancel each other. For partial staging, review the actual index version separately from later edits.
+- Enumerate untracked candidates with `git ls-files --others --exclude-standard -z`. Inspect relevant new content directly without following links outside the repository or exposing secrets. A filename alone does not establish coverage.
+- Compare the intended result, baseline, scope, relevant dependencies and review type against available evidence from the prior review. Reuse only proven matches. Self-review never counts as independent review. A prior verdict or legacy marker alone proves nothing.
+- If some content changed, inspect the affected changes and interactions. If the prior state is unknown, review the whole intended scope when due. If current content cannot be inspected safely, report the coverage gap rather than claiming a pass.
 
-```bash
-# include untracked files so new code is reviewed
-git add -N <untracked files>
-git diff HEAD | shasum -a 256
-```
+## Report without acting
 
-Compare the output to `.git/code-review.marker`. On a match, skip the gate.
-
-After computing the fingerprint (and after any review), clear only the
-intent-to-add entries so existing staging intent is preserved:
-
-```bash
-git reset -- <the intent-to-added files>
-```
-
-### Run the review
-
-Invoke code-review scoped to the working-tree changes (`modified`), which
-includes the intent-to-added untracked files. Pass `--no-revise` — the gate
-must not edit code — and `--runner subagents`, so the gate stays in this
-harness without asking; do NOT pass `--fix`; do NOT act on the verdict
-automatically.
-
-### Surface, do not decide
-
-Present the code-review verdict and findings to the user. Do not auto-apply
-fixes or revisions and do not block the commit on the verdict. The review is input to the
-user's decision; the Phase 1 approval gate below remains the sole gate for the commit plan.
-
-The user may:
-
-* fix the findings and re-run the gate (the marker updates on the next pass),
-  or
-* proceed to planning and commit as-is with the findings acknowledged.
-
-After a review completes, record the fingerprint in `.git/code-review.marker`
-so unchanged work is not re-reviewed on a later commit.
+Use the [findings-only review route](../../code-review/SKILL.md#start-here-select-mode-and-load-references) on the inspected scope. No hardening, fixes, revision, automatic dispatch or persistent reports. Use authorized independent review only when available, otherwise label the result “self-review, not independent”. Report scope, type, evidence reused, findings and gaps in the proposal. Leave behavior decisions to the user. Advisory findings alone do not block grouping or waive safety requirements.

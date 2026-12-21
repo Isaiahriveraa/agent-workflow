@@ -1,6 +1,6 @@
 ---
 name: create-verification-skill
-description: "Create a repo-local verification skill that drives one real app flow and saves inspectable evidence. Use when explicitly asked to create an app verification recipe."
+description: "Use when explicitly asked to create a repo-local verification recipe that exercises one real app flow and saves inspectable evidence."
 disable-model-invocation: true
 ---
 # Create a verification skill

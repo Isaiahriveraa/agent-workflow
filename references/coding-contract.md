@@ -6,11 +6,11 @@ Rules for writing, testing, reviewing, and verifying code. `AGENTS.md` owns inte
 
 ## Rules
 
-1. **TDD** — Failing test first, watch it fail, then the minimal code to pass. No production code without a driving test. Tests that prove behavior are permanent, frontend included. Tests that only pin how the UI is built (markup, classes, styles, snapshots, internal state) are scaffolding: propose removing them per `references/test-cleanup.md`.
+1. **TDD** — For behavior changes, watch a driving test fail before writing the minimal fix. For behavior-preserving refactors, run relevant regression coverage. Verify text-only changes with the appropriate content or rendering check. Treat configuration by its effect, not its file type. Tests that prove behavior are permanent, frontend included. Tests that only pin how the UI is built (markup, classes, styles, snapshots, internal state) are scaffolding: propose removing them per `references/test-cleanup.md`.
 2. **Enforce in tools, not prose** — A rule a repo relies on gets a deterministic check; a rule with no check is a hope. Every repo keeps a floor: test suite, linter and formatter, typechecker, build. It earns the rest from its shape: an architecture fitness function once there are layers, mutation testing where tests are the safety net, complexity ceilings and diff coverage once they mean something. When a violation appears twice, add the check instead of another reminder. Where a task depends on a missing check, add it or name the gap.
 3. **Architecture is enforced, not suggested** — Dependencies point one way through the agreed layers (for example UI → application → domain, with infrastructure behind the domain's interfaces), checked in CI rather than trusted to memory. Favor deep modules and somewhat general-purpose interfaces per `references/software-design.md`. When fixing one thing keeps breaking another, inspect the structure; that loop is a design problem, not a prompting problem.
 4. **Small increments** — Work one requirement at a time: implement, inspect, adjust, continue. Plans are short-lived working notes; when reality disagrees, the plan changes.
-5. **Fresh context for significant work** — Full-speed work moves through focused stages with fresh context: Specifier → Coder → Cleaner (`code-judgment`) → Hardener → QA, using the existing skills and subagents. Inspect each stage's output before the next. Quick and Small work skips the pipeline.
+5. **Full-speed quality checks** — The technical plan fixes scope. Build to the behavior tests. Use `code-judgment` to simplify the diff, probe reachable failures, then verify the result through the caller's interface. Review looks for missed risks. These are responsibilities, not separate agent assignments.
 6. **Verify before claiming done** — Run the repo's checks and read the output. Never report a check as passing unless it ran; name checks not run and why. Confirm the requested behavior works end to end. Report the tests you added and the behavior each proves, plus at most one line for the overall suite.
 7. **Read before writing** — Inspect the code, callers, tests, and config you are about to change, and state the observable outcome that will prove success.
 8. **Surgical changes** — Touch only what the task needs and match repo conventions. Keep relevant docs current when behavior or configuration changes. Remove dead code the change exposes.
@@ -28,6 +28,8 @@ Rules for writing, testing, reviewing, and verifying code. `AGENTS.md` owns inte
 
 ## Design
 
+In Tutor, Sprint and School Learn, name the idea you apply to code, such as Ousterhout, naming, SOLID, Rule of Three, YAGNI, TDD or locality. Use [code clarity](code-clarity.md) for examples as needed.
+
 - **A Philosophy of Software Design (Ousterhout)** — keep the common case simple, hide change-prone decisions with their owner, and make caller obligations clear. Apply `references/software-design.md` when you plan, write, or review code.
 - **SOLID** — Single responsibility (one reason to change), Open/closed (extend without editing stable code), Liskov substitution (subtypes keep the parent's promises), Interface segregation (small, caller-shaped interfaces), Dependency inversion (depend on abstractions; infrastructure sits behind the domain's interfaces). Use them as lenses, not ceremony: when one fights PSD or YAGNI, pick the simpler, deeper design.
 
@@ -39,4 +41,4 @@ One concern per commit and PR; queue unrelated mid-task ideas instead of mixing 
 
 ## Implementation Mode
 
-Default: one session owns plan, implement, test, and verify. Subagents are opt-in via `orchestration` and `code-review`. When delegating, use `references/agent-handoff.md`: give the stage, goal, scope, constraints, files, interfaces, tests, non-goals, and completion evidence, and stay accountable for correctness and integration. Preserve each specialist's restricted inputs and output format, especially blind reviews.
+Follow `AGENTS.md` **Pick the speed before coding** for delegation and review authority. When delegating, use `references/agent-handoff.md`: give the stage, goal, scope, constraints, files, interfaces, tests, non-goals, and completion evidence, and stay accountable for correctness and integration. Preserve each specialist's restricted inputs and output format, especially blind reviews.

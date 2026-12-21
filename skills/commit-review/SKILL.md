@@ -11,21 +11,18 @@ gates.
 
 ## Workflow
 
-1. **Review gate (optional, advisory).** Run it only when the work has not
-   already been through `code-review` in this session (for example, after
-   `implement` it has). See `references/review-gate.md`. Surface the findings and
-   never block on them.
+1. **Review gate (optional, advisory).** Follow the [read-only gate](references/review-gate.md) for the intended commit scope. If the proposal later changes scope, reassess only affected coverage. Advisory findings do not replace the required grouping check or grant permission to commit.
 2. **Inspect and plan, read-only.** Inspect the full tree as in `commit`. Build
    the responsibility inventory and the plan using
    `../commit/references/grouping.md` and `../commit/references/messages.md`.
    Don't touch the index yet.
 3. **Write the proposal** in the shape of `references/proposal.md`.
-4. **Approval.** Send the proposal to the `commit-pr-reviewer` subagent once. On
+4. **Grouping check.** Confirm the user authorized this commit. A reviewer PASS cannot replace that permission. If independent review is unavailable or unauthorized, stop before staging and report the missing check. Otherwise send the proposal to `commit-pr-reviewer`. On
    REVISE, fix the plan and resend. Stage nothing until it says PASS on
    the exact plan.
 5. **Execute.** For each commit: stage only its files or hunks, verify
    `git diff --cached` matches the approved story, then commit with the approved
-   message. If grouping, files, messages, or the tree change, go back to step 2.
+   message. If grouping, files, messages, or the tree change unexpectedly, stop and reassess the affected scope and permissions before repeating steps 2–4.
 6. **Report** commits (`<sha> <message>`), the reviewer verdict, whether the
    review gate ran or was skipped and why, and what's left.
 

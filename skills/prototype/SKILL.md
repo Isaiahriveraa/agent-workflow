@@ -7,7 +7,7 @@ description: "Use when seeing a few real variants will settle a visual or flow q
 
 Read `~/.agents/references/workflow.md` as the authoritative workflow contract.
 
-A prototype is throwaway code that answers one question by showing it. It has three phases: variants built in a throwaway worktree, a pick made by opening URLs, and a port of the chosen variant into a fresh production worktree. The port is the point, so the throwaway code is written to move easily.
+A prototype is throwaway code that answers one question by showing it. It has three phases: variants built in a throwaway worktree, a pick made by opening URLs, and an optional, separately authorized production port. The port is the point, so the throwaway code is written to move easily.
 
 ## Modes
 
@@ -18,7 +18,7 @@ State the mode and the question. Infer the mode; ask only when the scope changes
 
 ## Rules
 
-1. **Throwaway lives in its own worktree.** Create it with `~/.agents/scripts/new-worktree.sh prototype/<name> <base>`, where `<base>` is the branch the change will land on. Never build in the user's working tree or in the production worktree.
+1. **Recommend isolation.** Follow [placement authority](../../AGENTS.md#choose-the-worktree-before-implementation) before creating or switching worktrees. If safe isolation is unavailable, sketch instead of modifying production.
 2. **Every variant is shippable.** Each one meets the craft bar below and could ship tomorrow.
 3. **Variants come from what the product already proves.** Each direction names its proven source: an existing component, pattern, token set, or screen in this codebase or its design system. Diversity comes from layout, density, interaction model, and motion inside that vocabulary. Do not invent a new theme unless the request is a redesign.
 4. **No chrome.** No toggle bar, picker, option labels, or the words prototype, preview, demo, variant, or draft anywhere in the UI. Versions are chosen only by URL.
@@ -57,7 +57,7 @@ No two directions may share an axis. Differences in accent color or copy alone c
 
 ### 4. Build in the throwaway worktree
 
-- Create it with `new-worktree.sh prototype/<name> <base>`.
+- For an approved separate checkout, follow the [worktree procedure](../../references/worktrees.md) with `prototype/<name>` and the intended base.
 - Build each variant in place in the real app. One switch reads `v` and renders the matching variant over the current page, so the surrounding app is the context. Do not build a separate route. Without `v`, the page behaves exactly as before.
 - Render at full size with real surrounding content. A toast needs a page behind it; a card needs siblings.
 - Keep `VARIANTS.md` at the worktree root with one entry per variant: name, axis, proven source, its `?v=N` URL, and every file it touches. Also list every route, flag, and parameter the prototype adds. This file is the map the port uses.
@@ -75,17 +75,15 @@ Never pre-pick a favorite in the table. If the user asks which one you would cho
 
 **Stop.** The choice belongs to the user.
 
-### 7. Port on pick
+### 7. Port after approval
 
-When the user picks a variant:
+Picking a variant settles direction only. Stop unless the user requests a production port. Apply the [normal build gates](../../AGENTS.md#pick-the-speed-before-coding) for direct requests and tracked issues alike.
 
-1. Create the production worktree from the base: `new-worktree.sh feat/<name> <base>`.
+1. Use the approved production checkout.
 2. Rewrite the chosen variant there in the production codebase's conventions: real names, existing tokens, existing components. Use `VARIANTS.md` and the throwaway files as the reference. Do not copy the switch or any prototype-named artifact.
 3. Confirm no `v` switch and no `prototype` name survives.
-4. Run the project's checks, then open the PR.
-5. Keep the throwaway worktree and branch until the PR exists. Then remove them with explicit approval, naming what will be lost first: `cleanup-worktree.sh --force prototype/<name>`.
-
-If the change belongs to a tracked issue, the plan and implement gates in the workflow contract still apply before this step. Otherwise, the user's pick approves the build.
+4. Run the project's checks. Push and open a PR only when authorized.
+5. Keep the prototype unless it independently qualifies for [verified local cleanup](../../references/worktrees.md#verified-local-cleanup). A production PR does not prove the prototype merged. Report retained work and never force removal.
 
 ## Discovery mode
 
@@ -101,8 +99,8 @@ If the change belongs to a tracked issue, the plan and implement gates in the wo
 - [ ] Each variant is shippable, complete, and runs in the real app's stack.
 - [ ] Each variant has its own `?v=N` URL. The page without `v` is unchanged. No chrome or prototype labels appear.
 - [ ] `VARIANTS.md` lists every variant's files and URL.
-- [ ] After the pick, the production worktree came from the base, the chosen variant was rewritten in production conventions, and no `v` switch or prototype name survives.
-- [ ] The throwaway worktree was removed only after the PR was created and cleanup was approved.
+- [ ] If a port was approved, the result follows production conventions with no `v` switch or prototype name.
+- [ ] Any retained prototype is reported. Cleanup follows the shared checks.
 
 ## Invocation
 
@@ -111,4 +109,4 @@ If the change belongs to a tracked issue, the plan and implement gates in the wo
 | `<description>` | Variants flow: scope, recon, 3 directions, URLs, wait for the pick |
 | `<description> x5` | Same, with up to 5 variants |
 | `riff <variant>` | New round in the same throwaway worktree, diverging around that direction |
-| `keep <variant>` | Port that variant (step 7) into a fresh worktree |
+| `keep <variant>` | Select that variant and follow step 7 before porting |

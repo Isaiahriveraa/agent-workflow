@@ -4,11 +4,12 @@ This directory documents the Codex CLI-specific integration boundary.
 
 ## Managed Surface
 - `~/.codex/AGENTS.md -> ~/.agents/AGENTS.md`
+- [Codex user skills](https://developers.openai.com/codex/skills/) load from `~/.agents/skills/`. Check that hub first. Duplicating every skill into `~/.codex/skills/` is unnecessary.
 
 ## Capability Profile
 - commands: `unsupported`
 - agents: `bridged` through the shared `AGENTS.md` entry point
-- hooks: `bridged` through `~/.codex/hooks.json`
+- hooks: local configuration in `~/.codex/hooks.json`, not guaranteed by the shared instructions
 - MCP: `native`
 - approvals: `native`
 - session continuity: `bridged` through shared continuity helpers and project-local runtime state
@@ -21,10 +22,7 @@ This directory documents the Codex CLI-specific integration boundary.
 - `~/.codex/skills/.system/`
 
 ## Hook Bridge
-- `~/.codex/hooks.json` registers lifecycle hooks that call hub-owned scripts.
-- Session and prompt hooks load OMX context.
-- PreToolUse shell hooks run `~/.agents/hooks/gsd-pre-bash-guard.cjs` before the OMX native preflight.
-- Keep matcher coverage aligned with Codex shell tool names: `Bash|shell|unified_exec|exec_command|command_execution`.
+Inspect the installed registration before claiming enforcement. This adapter does not install a Codex cleanup guard. For worktree operations use the [checked scripts](../../references/worktrees.md#verified-local-cleanup) even when no preflight runs.
 
 ## Model Routing
 
@@ -46,5 +44,5 @@ node ~/.agents/scripts/model-router.mjs route --input "implement auth feature"
 Before running `codex exec`, the codex skill can call the router to recommend the session model based on overall task complexity. `fallback_candidates` are advisory alternatives; Codex still has one active session model at a time.
 
 ## Canonical Boundary
-- Shared workflow policy lives in `AGENTS.md` and `commands/`.
+- [AGENTS.md](../../AGENTS.md#authority-and-conflict-resolution) routes to the policy owners. Commands do not grant permission.
 - AGENTS-routing compatibility is bridged through `~/.codex/AGENTS.md -> ~/.agents/AGENTS.md`.

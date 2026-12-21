@@ -58,7 +58,7 @@ wrap a fixed-format reviewer response in the ordinary completion report.
 
 ## Product discovery handoffs
 
-Follow [the shared workflow](workflow.md#experience-first-risk-aware-development)
+Follow [the shared workflow](workflow.md#overview)
 when the experience is uncertain. A discovery agent tests a flow, not a production
 architecture. Its handoff should state what the user saw or tried, which data and
 actions the flow needs, what was mocked, and what remains undecided. A backend

@@ -35,7 +35,7 @@ Split when the work spans several files with clear seams and the units can finis
 - **The coordinator steers; workers write the code.** Fixes go back to the responsible worker with direction in behavior terms. Taking over the keyboard teaches nothing and hides why the spec failed.
 - **Answer questions directly.** A worker's question is a real gap in the prompt: answer it with a decision and share the answer with any sibling that has the same gap.
 
-After all units pass review, run `/skill:code-judgment` on the combined diff; code review follows AGENTS.md **Pick the speed before coding**.
+Check each worker's actual result against its assignment and verify its evidence. This is acceptance of a unit, not a separate full code review. For approved integration, follow [implementation finish](../implement/SKILL.md#finish) once on the combined result. Check cross-unit contracts even when individual changes have already been reviewed. Do not repeat the finish sequence when returning to `implement`.
 
 ## Core rules
 
