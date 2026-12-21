@@ -2,11 +2,19 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { evaluate } = require('../../hooks/workflow-policy.cjs');
+const { cleanupDenial, evaluate } = require('../../hooks/workflow-policy.cjs');
 
-try {
-  const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+function handle(input) {
   const event = input.hook_event_name;
+  if (event === 'PreToolUse' && input.tool_name === 'Bash') {
+    const reason = cleanupDenial(input.tool_input?.command);
+    if (reason) {
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+        hookEventName: event, permissionDecision: 'deny', permissionDecisionReason: reason,
+      } }));
+      return;
+    }
+  }
   const session = createHash('sha256').update(input.session_id).digest('hex');
   const directory = path.join(os.homedir(), '.claude', 'workflow-state');
   fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -27,6 +35,10 @@ try {
       process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: reminders.join('\n') }, ...(event === 'PreToolUse' ? { systemMessage: reminders.join('\n') } : {}) }));
     }
   }
+}
+
+try {
+  handle(JSON.parse(fs.readFileSync(0, 'utf8')));
 } catch (error) {
   process.stderr.write(`Workflow reminder skipped (${error.code ?? error.name}).\n`);
 }

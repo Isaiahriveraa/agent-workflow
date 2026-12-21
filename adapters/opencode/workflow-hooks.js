@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-const { evaluate } = createRequire(import.meta.url)('../../hooks/workflow-policy.cjs');
+const { cleanupDenial, evaluate } = createRequire(import.meta.url)('../../hooks/workflow-policy.cjs');
 
 export const WorkflowHooks = async ({ client }) => {
   const sessions = new Map();
@@ -13,6 +13,8 @@ export const WorkflowHooks = async ({ client }) => {
       if (['session.idle', 'session.deleted'].includes(event.type)) sessions.delete(event.properties.sessionID ?? event.properties.info?.id);
     },
     'tool.execute.before': async ({ tool, sessionID }, { args }) => {
+      const denial = tool === 'bash' && cleanupDenial(args.command);
+      if (denial) throw new Error(denial);
       const reminders = evaluate({ phase: 'before', command: tool === 'bash' ? args.command : undefined, path: pathOf(tool, args) }, state(sessionID));
       for (const message of reminders) {
         await client.tui.showToast({ body: { message, variant: 'warning' } }).catch(() => {});
@@ -20,7 +22,7 @@ export const WorkflowHooks = async ({ client }) => {
     },
     'tool.execute.after': async ({ tool, sessionID, args }, output) => {
       const reminders = evaluate({ phase: 'after', path: pathOf(tool, args) }, state(sessionID));
-      if (reminders.length) output.output += '\n\n' + reminders.join('\n');
+      if (reminders.length) output.output += `\n\n${reminders.join('\n')}`;
     },
   };
 };

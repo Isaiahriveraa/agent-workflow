@@ -1,14 +1,46 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import policy from './workflow-policy.cjs';
+
+test('before-command adapters block raw deletion rather than just displaying reminders', async () => {
+  const { default: register } = await import('../adapters/pi/workflow-hooks.ts');
+  const { WorkflowHooks } = await import('../adapters/opencode/workflow-hooks.js');
+  const events = {};
+  register({ on: (name, handler) => { events[name] = handler; }, sendMessage() {} });
+  const hooks = await WorkflowHooks({ client: { tui: { showToast: async () => {} } } });
+  const pi = command => events.tool_call({ toolName: 'bash', input: { command } }, { hasUI: false });
+  const open = command => hooks['tool.execute.before']({ tool: 'bash' }, { args: { command } });
+  assert.equal(pi('git worktree list'), undefined);
+  await open('git worktree list');
+  for (const command of ['git worktree remove ../task', 'git branch -D task']) {
+    assert.equal(pi(command)?.block, true);
+    await assert.rejects(open(command), /cleanup-worktree/);
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('../adapters/claude-code/workflow-hooks.cjs', import.meta.url))], {
+      input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8',
+    });
+    assert.equal(JSON.parse(result.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  }
+});
 
 const { evaluate } = policy;
 
 test('warns before consequential commands without treating git status as consequential', () => {
   const before = command => evaluate({ phase: 'before', command }, {});
   for (const command of ['git commit -m hi', 'git push', 'git worktree add ../new', 'gh pr create', 'rm -rf tmp']) {
-    assert.match(before(command)[0], /approval/);
+    const reminder = before(command)[0];
+    assert.match(reminder, /direction only/i);
+    assert.match(reminder, /technical plan approval authorizes implementation only/i);
+    assert.match(reminder, /explicit approval for this action and scope/i);
   }
+  for (const command of ['git worktree add ../new', 'git -C "my repo" worktree add ../review']) {
+    const message = before(command).join(' ');
+    assert.match(message, /approval/);
+    assert.match(message, /new-worktree\.sh/);
+    assert.match(message, /iuga-worktree\.sh/);
+  }
+  assert.deepEqual(before('git worktree list'), []);
   assert.deepEqual(before('git status'), []);
 });
 

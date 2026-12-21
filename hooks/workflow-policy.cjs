@@ -9,8 +9,12 @@ function consequential(command) {
 }
 
 function evaluate(event, state) {
-  if (event.phase === 'before' && consequential(event.command)) {
-    return ['Workflow: Confirm your explicit approval for this action and scope. Plan approval authorizes implementation, not commit, push, or publication.'];
+  if (event.phase === 'before' && event.command) {
+    const adding = /(?:^|[\s;&|])git\s+(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)\s+)?worktree\s+add(?:\s|$)/.test(event.command);
+    if (adding || consequential(event.command)) {
+      const approval = 'Workflow: Confirm explicit approval for this action and scope. Overview approval settles direction only. Technical plan approval authorizes implementation only, not commit, push, or publication.';
+      return [adding ? `${approval} Check registered worktrees first. Use ~/.agents/scripts/new-worktree.sh or iuga-worktree.sh for the IUGA web app instead of raw git worktree add.` : approval];
+    }
   }
   if (!event.path) return [];
   if (event.phase === 'before' && !state.started) {
@@ -30,4 +34,5 @@ function evaluate(event, state) {
   return reminders;
 }
 
-module.exports = { evaluate };
+const { cleanupDenial } = require('./guard-destructive-bash.cjs');
+module.exports = { evaluate, cleanupDenial };

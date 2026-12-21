@@ -7,7 +7,20 @@
 
 const fs = require('fs');
 
+const CLEANUP_RULES = [{
+	name: 'unchecked branch or worktree deletion. Use ~/.agents/scripts/cleanup-worktree.sh --no-remote <branch> for verified local cleanup',
+	test(words) {
+		const executable = words.find((word) => word.endsWith('/cleanup-worktree.sh') || word === 'cleanup-worktree.sh');
+		if (executable && words.includes('--force')) return true;
+		if (isGit(words, 'worktree')) return words.includes('remove') || words.includes('prune');
+		if (isGit(words, 'branch')) return words.some((word) => word === '--delete' || /^-[a-zA-Z]*[dD][a-zA-Z]*$/.test(word));
+		if (isGit(words, 'update-ref')) return words.includes('-d');
+		return isGit(words, 'push') && words.some((word) => word === '--delete' || word === '-d' || /^\+?:.+/.test(word));
+	},
+}];
+
 const DESTRUCTIVE_RULES = [
+	...CLEANUP_RULES,
 	{ name: 'force push', test: (words) => isGit(words, 'push') && (hasAnyFlag(words, ['--force', '--force-with-lease', '-f']) || words.some((word) => word.startsWith('--force-with-lease='))) },
 	{ name: 'hard reset', test: (words) => isGit(words, 'reset') && words.includes('--hard') },
 	{ name: 'forced clean', test: (words) => isGit(words, 'clean') && words.some((word) => isShortFlagGroup(word, 'f') || word === '--force') },
@@ -164,7 +177,7 @@ function findClosingBacktick(command, openIndex) {
 	return -1;
 }
 
-function findSubstitutionRule(command) {
+function findSubstitutionRule(command, rules) {
 	let quote = null;
 	let escaped = false;
 
@@ -187,14 +200,14 @@ function findSubstitutionRule(command) {
 			else if (command.startsWith('$(', index)) {
 				const end = findClosingParenthesis(command, index + 1);
 				if (end !== -1) {
-					const rule = findDestructiveRule(command.slice(index + 2, end));
+					const rule = findDestructiveRule(command.slice(index + 2, end), rules);
 					if (rule) return rule;
 					index = end;
 				}
 			} else if (character === '`') {
 				const end = findClosingBacktick(command, index);
 				if (end !== -1) {
-					const rule = findDestructiveRule(command.slice(index + 1, end));
+					const rule = findDestructiveRule(command.slice(index + 1, end), rules);
 					if (rule) return rule;
 					index = end;
 				}
@@ -208,7 +221,7 @@ function findSubstitutionRule(command) {
 		if (command.startsWith('$(', index) || command.startsWith('<(', index) || command.startsWith('>(', index)) {
 			const end = findClosingParenthesis(command, index + 1);
 			if (end !== -1) {
-				const rule = findDestructiveRule(command.slice(index + 2, end));
+				const rule = findDestructiveRule(command.slice(index + 2, end), rules);
 				if (rule) return rule;
 				index = end;
 			}
@@ -217,7 +230,7 @@ function findSubstitutionRule(command) {
 		if (character === '`') {
 			const end = findClosingBacktick(command, index);
 			if (end !== -1) {
-				const rule = findDestructiveRule(command.slice(index + 1, end));
+				const rule = findDestructiveRule(command.slice(index + 1, end), rules);
 				if (rule) return rule;
 				index = end;
 			}
@@ -233,14 +246,16 @@ function isGit(words, subcommand) {
 		commandIndex += 1;
 		while (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[commandIndex] ?? '')) commandIndex += 1;
 	}
-	if (words[commandIndex] !== 'git') return false;
+	while (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[commandIndex] ?? '')) commandIndex += 1;
+	if (words[commandIndex] === 'command') commandIndex += 1;
+	if (words[commandIndex]?.split('/').pop() !== 'git') return false;
 
 	let index = commandIndex + 1;
 	while (true) {
-		if (['-C', '-c', '--work-tree'].includes(words[index])) {
+		if (['-C', '-c', '--work-tree', '--git-dir'].includes(words[index])) {
 			if (index + 1 >= words.length) return false;
 			index += 2;
-		} else if (words[index] === '--no-pager' || words[index]?.startsWith('--work-tree=')) {
+		} else if (['--no-pager', '--no-optional-locks', '--bare'].includes(words[index]) || /^--(work-tree|git-dir)=/.test(words[index])) {
 			index += 1;
 		} else {
 			break;
@@ -264,24 +279,24 @@ function isRecursiveForced(args) {
 	return letters.includes('f') && (letters.includes('r') || letters.includes('R'));
 }
 
-function findDestructiveRule(command) {
-	const substitutionRule = findSubstitutionRule(command);
+function findDestructiveRule(command, rules = DESTRUCTIVE_RULES) {
+	const substitutionRule = findSubstitutionRule(command, rules);
 	if (substitutionRule) return substitutionRule;
 
 	for (const segment of splitCommands(command)) {
 		const words = splitWords(segment);
-		const rule = DESTRUCTIVE_RULES.find((candidate) => candidate.test(words));
+		const rule = rules.find((candidate) => candidate.test(words));
 		if (rule) return rule;
 	}
 	return null;
 }
 
-function decide(event) {
+function decide(event, rules = DESTRUCTIVE_RULES) {
 	if (event?.tool_name !== 'Bash') return null;
 	const command = event.tool_input?.command;
 	if (typeof command !== 'string') return null;
 
-	const rule = findDestructiveRule(command);
+	const rule = findDestructiveRule(command, rules);
 	if (!rule) return null;
 
 	return {
@@ -306,4 +321,9 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { decide };
+function cleanupDenial(command) {
+	const decision = decide({ tool_name: 'Bash', tool_input: { command } }, CLEANUP_RULES);
+	return decision?.hookSpecificOutput.permissionDecisionReason;
+}
+
+module.exports = { decide, cleanupDenial };

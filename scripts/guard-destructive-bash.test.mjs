@@ -25,6 +25,13 @@ function assertAllowed(command) {
 	assert.equal(runHook(command), null, `expected "${command}" to be allowed`);
 }
 
+test('redirects raw branch and worktree removal to checked cleanup', () => {
+  for (const command of ['git worktree remove ../feature', 'git -C repo branch -D feature',
+    'git branch --delete feature', 'git branch -df feature', 'git push origin --delete feature',
+    'git push origin :refs/heads/feature', 'git update-ref -d refs/heads/feature']) assertDenied(command);
+  for (const command of ['git worktree list', 'git branch --list', 'bash ~/.agents/scripts/cleanup-worktree.sh --no-remote feature']) assertAllowed(command);
+});
+
 test("denies force pushes", () => {
 	assertDenied("git push --force origin feature");
 	assertDenied("git push -f origin feature");
