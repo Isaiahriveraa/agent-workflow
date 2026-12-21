@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+
+const installer = fileURLToPath(new URL('./install-agents.mjs', import.meta.url));
+const source = new URL('../../agents/', import.meta.url);
+
+test('installs every shared role with Pi tools and preserves local agents', (t) => {
+  const config = mkdtempSync(join(tmpdir(), 'pi-agent-install-'));
+  t.after(() => rmSync(config, { recursive: true, force: true }));
+  const installed = join(config, 'agents');
+  mkdirSync(installed);
+  writeFileSync(join(installed, 'local.md'), 'local');
+  const run = () => spawnSync(process.execPath, [installer], {
+    env: { ...process.env, PI_CODING_AGENT_DIR: config }, encoding: 'utf8',
+  });
+
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  const names = readdirSync(source).filter((name) => name.endsWith('.md') && name !== 'AGENTS.md');
+  assert.deepEqual(readdirSync(installed).sort(), [...names, 'local.md'].sort());
+  for (const name of names) {
+    const original = readFileSync(new URL(name, source), 'utf8');
+    const output = readFileSync(join(installed, name), 'utf8');
+    const tools = output.match(/^tools: (.+)$/m)[1].split(', ');
+    const coreTools = ['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls'];
+    const extraTools = tools.filter((tool) => !coreTools.includes(tool));
+    assert.deepEqual(extraTools, name === 'codebase-locator.md' ? ['symbol_search', 'module_report'] : [], name);
+    if (name === 'codebase-locator.md') {
+      assert.match(output, /Use `symbol_search`.*`module_report`/);
+      assert.match(output, /fall back to `grep`/);
+    }
+    for (const tool of ['write', 'edit', 'bash']) {
+      assert.equal(tools.includes(tool), new RegExp(`^tools: .*\\b${tool}\\b`, 'im').test(original), `${name}: ${tool}`);
+    }
+    assert.doesNotMatch(output, /\]\(\.\.\/references\//);
+  }
+  const reviewer = readFileSync(join(installed, 'commit-pr-reviewer.md'), 'utf8');
+  assert.match(reviewer, /`agent: commit-pr-reviewer`/);
+  assert.doesNotMatch(reviewer, /subagent_type:/);
+  assert.equal(run().status, 0, 'rerunning refreshes managed agents');
+  assert.equal(readFileSync(join(installed, 'local.md'), 'utf8'), 'local');
+  writeFileSync(join(installed, 'fixer.md'), 'custom fixer');
+  assert.notEqual(run().status, 0, 'refuses to replace a custom agent');
+  assert.equal(readFileSync(join(installed, 'fixer.md'), 'utf8'), 'custom fixer');
+});
