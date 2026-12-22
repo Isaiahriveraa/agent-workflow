@@ -72,18 +72,7 @@ Create independent worktrees with the repository helper:
 git rev-list --left-right --count <base>...<branch>
 ```
 
-A stack is always created with the `gh stack` CLI, never with hand-made `gh pr create --base` calls. Build the layers in place first (section A, stack variant), with each layer branched from the one below. Then adopt them and check the chain:
-
-```bash
-git config rerere.enabled true
-gh stack init --base <trunk> <b1> <b2> <b3>   # adopts bottom to top; checks out the top layer
-gh stack view --short                         # must show no ⚠ marks
-gh stack submit --auto                        # creates draft PRs; never pass --open
-```
-
-`gh stack init` accepts layers that are not chained, but marks any layer that does not sit on the one below with `⚠` in `gh stack view`. A `⚠` means the chain is wrong: fix the branches, then re-run `gh stack view`. Do not submit a stack with a `⚠` mark.
-
-Use one branch per independent concern. Stack layers are created in dependency order and submitted together by `gh stack submit`. Follow `skills/pr/SKILL.md` for PR strategy and descriptions; this file only transports the dirty tree.
+Use one branch per independent concern. Build dependent layers in place (section A, stack variant), each branched from the one below. Branch creation alone does not register a stack. Follow the [PR skill's stack procedure](../pr/SKILL.md#stack-procedure) for preflight, registration, validation and draft submission.
 
 ## D. Verify the split
 

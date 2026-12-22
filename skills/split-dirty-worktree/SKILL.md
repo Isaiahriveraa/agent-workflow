@@ -11,7 +11,7 @@ The plan reuses the existing formats so there is one vocabulary:
 
 - PR title, description, and the one-concern rule: `skills/pr/SKILL.md`
 - Commit messages, responsibility tests, and hunk staging: `skills/commit/references/grouping.md` and `skills/commit/references/messages.md`
-- Branch, worktree, stack, and transport commands: `MECHANICS.md`
+- Branch, worktree and transport commands: `MECHANICS.md`. Stack registration and publication: [PR skill](../pr/SKILL.md#stack-procedure).
 
 Read-only until approval. Analysis never touches the index, refs, stash, files, branches, worktrees, or PR state.
 
@@ -20,7 +20,7 @@ Read-only until approval. Analysis never touches the index, refs, stash, files, 
 - **Approval mode** (default): run Steps 0–6, present the plan, and stop. Execute Step 7 only after the user approves that exact plan.
 - **Autonomous mode**: use it when the user invokes this skill and tells you to just do it ("split it", "do it autonomously", "no need to approve"), or has already approved the split in the conversation. Run Steps 0–7 end to end without stopping for plan approval: inventory, concerns, dependency verdicts, topology, transport, a build check on each branch, push, draft PRs, and verification against the plan. Then report the plan as executed in the Step 6 shape, with each PR's URL in place of `PR <n>`. Autonomous mode skips only the approval stop; every other step, check, and stop condition still applies.
 - **Both modes**: every PR is created as a draft (`gh stack submit --auto` without `--open`; `gh pr create --draft`). Never mark a PR ready for review, never merge, never push to the trunk, and never force-push.
-- **Reviewer fallback**: if the environment cannot launch the `commit-pr-reviewer` subagent (or any other independent reviewer this skill or `commit`/`pr` calls for), review the plan yourself against the same checklist, and state in the report that no independent review happened. Do not report a reviewer verdict that did not happen.
+- **Reviewer unavailable**: if independent review isn't authorized or available, check the grouping in session and label it “self-review, not independent”. Stop at the proposal when a required independent check is missing, including in autonomous mode.
 
 ## Step 0 — Read the repo's policy
 
@@ -53,8 +53,8 @@ A concern is one PR-sized capability or fix with one reason to exist and one rev
 
 - Group by change type, domain or scope, motivation, and revertability. Do not group merely because files were edited together.
 - Keep tests with the behavior they prove. Keep docs with the change they document.
-- A concern over about 500–700 changed lines is too big for one PR. Split it by layer or motivation, or report that it cannot be split safely.
-- Each concern records: a one-sentence name with no "and", its files and hunks, and its `+a -d` totals. Sum whole files from `files:` and partial files from `hunks:`.
+- Apply the [PR skill's](../pr/SKILL.md) Level 1 review budget and decision test. Split by independent outcome or testable layer, or report why there is no safe split.
+- Each concern records: a one-sentence outcome, its files and hunks, and its `+a -d` totals. Sum whole files from `files:` and partial files from `hunks:`.
 - Flag `generated`, `local-state`, `lockfile` drift, submodules, and secrets. They go under `Not committed` with a reason, never into a concern.
 - Assign every untracked file to a concern or to `Not committed`. None may stay unassigned.
 
@@ -72,7 +72,7 @@ Record one verdict per pair: `none` (independent), `ordering` (A must land befor
 ## Step 4 — Pick the topology and review order
 
 | Evidence | PRs | Base of each PR | Review and merge order |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | one concern | 1 draft PR | trunk | — |
 | 2+ concerns, every pair `none` | N draft PRs | trunk for all | parallel: any order |
 | any `ordering` or `hard` pair between distinct concerns | mandatory `gh stack`, one layer per concern | layer below (bottom layer: trunk) | serial, bottom-up |
@@ -82,7 +82,7 @@ Record one verdict per pair: `none` (independent), `ordering` (A must land befor
 Rules:
 
 - **Dependent concerns must use `gh stack`.** Do not offer parallel trunk-based PRs, separate independent worktrees, or one combined PR as an alternative merely to avoid stacking. Each lower layer must be independently reviewable; B needing A is the reason to stack, not evidence that the pair cannot be split.
-- **Every stack is created with the `gh stack` CLI, always.** Never hand-chain PRs with `gh pr create --base <layer below>`, and never assemble a stack with plain `git` and call it done. If `gh stack --version` fails, stop and report it; do not fall back to manual PRs.
+- Follow the [mandatory stack procedure](../pr/SKILL.md#stack-procedure) for each dependent group. Never fall back to manual chaining.
 - Propose the branch stack before requesting approval: name the trunk, every layer's branch and base, the dependency evidence, and the bottom-up review and merge order. For multiple clusters, show a separate stack for each; show independent branches outside the stacks.
 - Worktrees are for work that continues in parallel. A plan that only needs review can use sequential in-place branches (`MECHANICS.md` section A). Name the workspace in the plan: `worktree <path>` or `in place`. The hub's worktree rule (`AGENTS.md`) still applies in repos that require it.
 - Branch names are `<type>/<short-description>`, lowercase, hyphenated, validated by `scripts/branch-name-rules.sh`.
@@ -91,8 +91,8 @@ Rules:
 
 For each PR, write:
 
-- **Title**: a Conventional Commit title for one concern, with no "and" (`pr` skill).
-- **Description**: the `pr` skill's Senior Developer PR Description Standard and template, verbatim: Rationale, Observable Behavior, Verification, about 150 words. Add `## Stack Context` only to stacked layers: one sentence explaining how this PR contributes to the stack's overall goal and what it builds on or enables, following the `pr` skill's template rather than a PR-number chain or line count. Never add `## Files`.
+- **Title**: a Conventional Commit title naming the single outcome a reviewer will assess.
+- **Description**: render the [PR template](../pr/SKILL.md#pr-template) for each preview and published draft. Keep plan row numbers out of PR titles and bodies.
 - **Commits**: ordered, one responsibility each. Each commit carries the `commit-review` proposal fields (`skills/commit-review/references/proposal.md`): Message, Purpose (one sentence), Dependency, Indivisible, Files (whole or by hunk), Diff (`+a -d`, file count), and Verification. Every hunk maps to exactly one commit.
 - **PR totals**: the sum of its commits. The preview row is computed from the same numbers, never estimated by hand.
 
@@ -109,6 +109,7 @@ Topology: single PR | N parallel PRs | gh stack (<n> layers) | stack + parallel 
 Why: <2 sentences: the dependency verdicts that decided it>
 
 PROPOSED BRANCH STACK — bottom to top (gh stack required)
+  Stack plan: <initialize or reuse, validate, then submit drafts per the PR skill>
   master
     -> feat/artifact-filter (PR 1; base master)
       -> feat/artifact-api (PR 3; base feat/artifact-filter)
@@ -126,12 +127,7 @@ PR 1 — feat(search): add artifact filtering
   Branch: feat/artifact-filter -> base master   Workspace: worktree ../.agents-worktrees/feat/artifact-filter
   Depends on: none
   Description:
-    ## Rationale
-    <pr template text>
-    ## Observable Behavior
-    - <line>
-    ## Verification
-    - `<test name>` — <behavior it locks in>
+    <Complete rendered PR body from the PR template>
   Commits:
     1. feat(search): add artifact filter query
        Purpose: <one sentence>
@@ -158,24 +154,24 @@ For a PR-flow plan with no dependent concerns, replace the branch stack section 
 Read `MECHANICS.md` before transporting anything.
 
 1. Take the safety snapshot. Verify that `git status --short` still matches the inventory you planned from. If it differs, stop and re-plan.
-2. If the plan has a stack, confirm `gh stack --version` succeeds. If it does not, stop and report it.
+2. For stacks, run the [stack procedure](../pr/SKILL.md#stack-procedure) preflight before creating branches.
 3. Create the branches (`MECHANICS.md` section C):
    - Parallel PRs: each branch starts from the trunk (or from its base) with `git switch -c <branch> <base>`.
-   - Stack: each layer starts from the layer below it, so layer 1 is `git switch -c <b1> <trunk>`, layer 2 is `git switch -c <b2> <b1>`, and so on. Transport and commit a layer before creating the next one.
+   - Stack: reuse verified existing layers. For new layers, branch from the immediate dependency (trunk for the bottom branch). Transport and commit each layer before creating the next one.
    - Worktrees only when the plan says `worktree` and the branches are independent. A stack is built in place. Verify with `git worktree list`.
 4. Transport each concern (`MECHANICS.md` section A or B). Verify `git diff --cached --numstat` equals the planned per-commit numbers.
 5. Commit each commit with the approved message following `skills/commit-review/SKILL.md` step 5. If the staged diff does not match the approved plan, stop and return to planning.
    Before pushing, check that each branch builds on its own: run the repo's build, typecheck, or focused tests with that branch checked out. If a branch fails, stop and report it; do not push a branch that does not build.
 6. Push and open the drafts:
    - Parallel PRs: `git push -u origin <branch>`, then `gh pr create --draft --base <base> --head <branch> --title "<title>" --body-file <file>`. Write the body file outside the repo.
-   - Stack: `gh stack init --base <trunk> <b1> <b2> ...` adopts the layers bottom to top and checks out the top one. Then `gh stack view` must show no `⚠` marks, which means every layer sits on the one below it. If it shows one, stop and fix the chain before continuing. Then `gh stack submit --auto`. With `--auto`, new PRs are drafts. Never pass `--open`.
+   - Stack: complete the [stack procedure](../pr/SKILL.md#stack-procedure) for each group, including registration, validation, draft publication and description checks.
 7. Verify against the preview: `gh pr list --state open --json number,title,isDraft,baseRefName,headRefName,additions,deletions,changedFiles`. Every PR must match its preview row: draft state, base, `+Add`, `-Del`, and file count. For a stack, the bottom base is the trunk and each higher base is the branch below. Report any mismatch; do not patch it silently.
 8. Confirm every planned change is committed exactly once, and `git status --short` shows only the `Not committed` paths.
-9. Report: the plan as executed in the Step 6 shape, each PR's URL and draft state, the build check result for each branch, any mismatch from step 7, and the reviewer verdict, or the line `No independent review: <reason>` when the reviewer fallback applied.
+9. Report the executed plan in the Step 6 shape, each PR's URL and draft state, the build result for each branch, any mismatch from step 7, and the reviewer verdict.
 
 ## Rules
 
-- Never mutate before approval. The `commit-pr-reviewer` approval and the user's approval both come first. In autonomous mode the user's instruction is the approval; the reviewer approval (or the reviewer fallback) still comes first.
+- Require the independent grouping check and [user authorization](../../AGENTS.md#authority-and-conflict-resolution) for each requested action. Autonomous mode skips the plan pause, not a required check or permission.
 - Open drafts only, in both modes. Never pass `--open`, and never mark a PR ready for review.
 - Never merge a PR, never push to the trunk, and never force-push.
 - The preview numbers come from the same numstat used for execution. A plan with estimated numbers is invalid.

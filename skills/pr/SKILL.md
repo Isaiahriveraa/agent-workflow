@@ -3,11 +3,9 @@ name: pr
 description: "Use when opening or stacking a pull request. Writes the description and chooses one PR, a stack, or worktrees."
 ---
 
-# PR — Senior Developer Pull Request Workflow
+# Pull requests
 
-The goal of this skill is to craft **Senior Developer Pull Requests**: PRs where concerns are cleanly separated, responsibilities are unambiguous, and reviewing is effortless. Reviewers should understand the human/system rationale in seconds, see exactly how behavior changes without deciphering code trivia, and have total confidence in merging.
-
-You do **not** need to decide ahead of time whether to run `/pr`, `/pr split`, or `/pr stack`. By default, this skill inspects your branch diff, **auto-detects the optimal PR strategy**, and prepares a read-only proposal for the required strategy check.
+Inspect the diff and propose one review decision per PR. For dependent PRs, the [stack procedure](#stack-procedure) is mandatory, even when branches already exist.
 
 ---
 
@@ -23,11 +21,11 @@ Write a title that says what the change does for someone, not how it was built.
 For example, write `perf(server): cut websocket frames by 70% with compression`,
 not `perf(server): negotiate permessage-deflate on the websocket`.
 
-## The 3 Senior Developer PR Strategies
+## Choose a PR strategy
 
 When invoked, the skill evaluates the current branch against the target base branch across three core dimensions: **Concern Cohesion**, **Dependency Relationship**, and **Diff Size/Reviewability**. It then auto-proposes one of three strategies:
 
-```
+```text
 Inspect branch diff against base
   │
   ├─ Over review budget? (> 500 changed lines or > 10 files; formatting and data count)
@@ -44,7 +42,7 @@ Size is checked first, before judging what counts as one concern. The size limit
 ### Strategy 1: Single PR — *Single Cohesive Concern*
 - **When auto-detected**: The diff represents one clear, undivided concern (e.g. one feature, one bugfix, one refactor), fits the review budget (≤ 500 changed lines and ≤ 10 files, counting formatting and data), and is logically self-contained.
 - **Reviewer experience**: Fast, comprehensive review in one pass. Reviewer reads the problem, understands the behavioral shift, verifies the tests, and approves.
-- **Execution**: Generates the senior-developer PR description and opens a single draft PR targeting the base branch.
+- **Execution**: Uses the [PR template](#pr-template) and opens a single draft PR targeting the base branch.
 
 ### Strategy 2: Stacked PRs (`gh stack`) — *Sequentially Dependent Concerns*
 - **When auto-detected**: The changes span multiple concerns that build sequentially on top of each other (e.g. Step 1: Schema/Database Migration → Step 2: Domain Logic/API Endpoints → Step 3: UI/Consumer Interface).
@@ -63,13 +61,16 @@ Size is checked first, before judging what counts as one concern. The size limit
 Every PR proposal must pass **two levels of separation**:
 
 ### Level 1 — PR Concern Discipline
-Each PR addresses exactly **one concern** (one user-facing capability, bug fix, or refactor). Files spanning different domains (mobile vs server), change types (`feat` vs `fix` vs `chore`), or unrelated motivations belong in separate PRs.
 
-Each PR must be reviewable in one sitting: **≤ 500 changed lines and ≤ 10 files**, counting formatting and data. Within that budget, prefer a behavior-complete vertical slice (schema + logic + UI + tests together). When a feature exceeds the budget, split it into a **stack of dependent layers** (for example logic, then UI, then extras). Each layer passes its own tests, and its description says what is not visible to users yet. Reviewability outranks keeping a feature in one PR: a large feature arriving as layers is the expected shape, not an exception.
+Check the budget first: **≤ 500 changed lines and ≤ 10 files**, including formatting and data. Within that limit, ask: **Could a reviewer reasonably accept one outcome and reject the other?** Inspect the diff, callers, and tests. A conjunction, a long description, or a change across layers is not evidence of a second outcome.
+
+- **One decision:** Keep the behavior, its tests, and the documentation needed to use it together. “Reject expired links and explain how to recover” can describe one error path.
+- **Separate decisions:** Split distinct outcomes even if a short title covers both. A retry policy and a dashboard redesign can ship independently. If one change needs another, name the dependency and stack them in that order.
+- **One outcome over budget:** Propose a stack of independently testable layers. Say what each layer enables and what isn't usable yet. If no safe split exists, report the blocker rather than proposing an oversized PR.
+
 ### Level 2 — Commit Discipline
-Within each PR, **each commit addresses exactly one logical unit**. A single PR may have multiple commits, but no commit may mix unrelated changes.
 
-**The "And" Test**: If a commit or PR summary needs "and" to explain what it does, it contains multiple concerns and must be split.
+One PR may contain several commits. Keep each commit to one responsibility using the [commit grouping rules](../commit/references/grouping.md). Judge the PR as a whole by Level 1.
 
 ---
 
@@ -78,31 +79,29 @@ Within each PR, **each commit addresses exactly one logical unit**. A single PR 
 **Prepare the strategy read-only.** Follow [approval boundaries](../../AGENTS.md#authority-and-conflict-resolution). Push and PR creation require separate authorization. One explicit request can cover both. A planning request, skill invocation alone or reviewer PASS is not permission to publish. Respect placement and commit approvals for every strategy.
 
 ### Step 1: Discovery & Analysis
+
 Run read-only inspection commands:
+
 ```bash
 git branch --show-current
 git status --short
 git log --oneline <base>..HEAD
+git diff --shortstat <base>...HEAD
 git diff --stat <base>...HEAD
-git diff --name-only <base>...HEAD
+git diff <base>...HEAD
 ```
 
-Evaluate:
-1. **Domains**: Are there mobile, backend, CLI, or infra changes mixed together?
-2. **Motivations**: Are there feature additions, bugfixes, and chores/refactors mixed together?
-3. **Dependencies**: Does concern B require concern A, or could B merge right now without A?
-4. **Volume (check first)**: Is the whole diff over budget (> 500 changed lines or > 10 files, from `git diff --shortstat <base>...HEAD`, formatting and data included)? If so, Strategy 1 is not allowed.
-
-When splitting, start from `git log <base>..HEAD`: each commit is a candidate PR. Combine neighbouring commits only while the result stays within budget and passes the "and" test. A formatting-only commit always gets its own bottom PR. A large data file goes in the PR that first uses it, and that PR's description names it as data.
+Apply Level 1 to the whole diff, then check each proposed PR against its own base. Use commit boundaries as candidates. Group adjacent commits only when they serve one decision and fit the budget. Give a formatting-only commit its own bottom PR. Include a data file with its first consumer and identify it as data.
 
 ### Step 2: Write the Proposed PR Plan
+
 Write the proposal in this exact format:
 
 ```text
 PROPOSED PR PLAN
 ================
 Auto-Detected Strategy: [Strategy 1: Single PR | Strategy 2: Stacked PRs (gh stack) | Strategy 3: Parallel Worktrees]
-Rationale: <Why this strategy was selected based on diff analysis and dependencies>
+Rationale: <What can ship independently, what must land first, and the diff evidence for that choice>
 
 PR Breakdown:
 1. PR: <type>(<scope>): <concise title>
@@ -118,87 +117,55 @@ PR Breakdown:
    - Concern: <one-sentence description of the concern>
    ...
 
-Draft PR Description(s) (include `## Stack Context` only for Strategy 2 PRs):
---------------------------------------------------------------------------------
-## Rationale
-<One sentence: what this is for, or the failure it prevents.> <One more sentence: why this approach.>
-
-## Observable Behavior
-- <one line: what a caller or buyer sees change>
-- <one line, only if there is a second>
-
-## Verification
-- `<test name>` — the behavior it locks in
-
-## Stack Context
-- <How this PR contributes to the stack's overall goal and what it builds on or enables.>
---------------------------------------------------------------------------------
+Stack plan (dependent PRs only): <gh stack init with branches bottom-up or reuse verified registration; validate before gh stack submit --auto>
+Draft PR descriptions: <render the complete PR template below for each PR>
 Required before mutation: independent strategy PASS and user authorization for the proposed actions.
 ```
 
 ### Step 3: Approval Gate
+
 If delegation is unauthorized or the reviewer is unavailable, stop at the proposal and report the missing check. Otherwise ask `commit-pr-reviewer` in pull request mode to check grouping, dependencies and budget, not to repeat code review. Supply `git diff --shortstat <base>...HEAD`. A single PR over budget requires revision. Reuse a PASS only for the same strategy and unchanged inputs. A code-review skip does not waive this check.
 
 The final report gives the PR URL(s), the strategy used, and the reviewer's verdict.
 
 ---
 
-## Senior Developer PR Description Standard
+## PR template
 
-Keep the standard headers — they are what a reviewer scans — and keep what sits under them small.
-**Target ~150 words / 10 lines in total.** The overload never comes from the headers; it comes from
-paragraphs written under them.
-
-- **Rationale — two sentences.** Line 1 is the purpose or the failure; line 2 is why this approach.
-  No alternatives essay and no tradeoff catalogue.
-- **Observable Behavior — one line per bullet.** What a caller or buyer sees change. Three bullets
-  is a lot; a fifth means the PR is doing too much.
-- **Verification — one bullet per test**: `<test name>` — the behavior it locks in. One line for the
-  whole suite at most, never a pass count.
-- **Nothing repeated.** The three headers already partition the story; telling one fact under two of
-  them is what makes a description feel long.
-- **Plain words.** The project's domain term or the ordinary English word. Never an operator, class,
-  or field name where a verb will do.
-- **Say what only the author knows**: what broke, why it matters, the constraint being honoured.
-  Mechanism is already in the diff — depth is what review is for, not what the description is for.
-- **Respect the reader's attention.** If a detail only matters to someone editing those lines, it
-  belongs in the code or the review thread. Overload costs more than a missing sentence.
-- **`## Files` is never needed** (the Files Changed tab has it).
-- **`## Stack Context` is only for stacked PRs** (Strategy 2). Omit it for a single PR or an independent worktree PR; when it applies, use one sentence explaining this PR's contribution to the stack's overall goal and what it builds on or enables, not a PR-number chain or line count.
-- **Length is the split detector.** If it will not fit in ~150 words, or needs "Also included…", the
-  PR holds a second concern — split it instead of documenting it.
-
-### PR Description Template (Default)
-
-Use this for every PR. Add `## Stack Context` (below) only when the PR is part of a stack.
+Use the same body for preview and publication. Always include **Summary** and **Testing**. Omit unused sections, placeholders, file lists and repeated details.
 
 ```markdown
-## Rationale
+> **Stack context**
+> <What this layer builds on or enables.>
 
-<One sentence: what this is for, or the failure it prevents.> <One more sentence: why this
-approach.>
+## Summary
 
-## Observable Behavior
+<What changes and why it matters, in one or two sentences.>
 
-- <one line: what a caller or buyer sees change>
-- <one line, only if there is a second>
+## Changes
 
-## Verification
+- <An effect or before/after distinction the summary doesn't cover.>
 
-- `<test name>` — the behavior it locks in
+## Visuals
+
+<Captioned screenshots or a short video showing the difference.>
+
+## Testing
+
+- <What you checked and what happened.>
+
+## Review notes
+
+<A risk, tradeoff or constraint worth a closer look.>
+
+## Rollout
+
+<Required migration, deployment order or compatibility step.>
 ```
 
-### Stack Context (Strategy 2 only)
-
-Append this section only to a PR created by `gh stack`. Omit it for a single PR or an independent worktree PR.
-
-Explain the purpose of this layer within the larger change: how it contributes to the stack's overall goal and what earlier work it builds on or later work it enables. Keep it to one sentence; do not substitute stack position, PR numbers, or source-line counts for that explanation.
-
-```markdown
-## Stack Context
-
-- Provides the order validation that the checkout layer builds on so the stack can support reliable merchandise ordering.
-```
+- **Stack context:** Only for stacked PRs. Describe the dependency, never the position, total, or a hand-maintained PR chain. Example: “Uses inventory reservations to reject orders that exceed available stock before checkout takes payment.”
+- **Visuals:** Use screenshots for static changes or video for interactions, motion and multi-step flows. Label before and after when comparison helps. Use only shareable, non-sensitive evidence. If unavailable, omit the section and note any verification gap in Testing.
+- **Testing:** Distinguish observed results from pending checks. If nothing ran, say why. Never infer a pass from a test name.
 
 
 ---
@@ -212,19 +179,17 @@ Explain the purpose of this layer within the larger change: how it contributes t
    ```bash
    gh pr create --draft --base <base> --title "<type>(<scope>): <summary>" --body-file <temp-body-file>
    ```
-4. Verify created PR: `gh pr view --json body,title,state`. Confirm proper line breaks, headers, and draft status.
+4. Verify created PR: `gh pr view --json body,title,state,isDraft,baseRefName,headRefName`. Check the preview, branch pair and draft status.
 
-### Executing Strategy 2: Stacked PRs (`gh stack`)
-1. Create or adopt branches in dependency order; each branch contains only its proposed concern.
-2. Initialize and sync the stack:
-   ```bash
-   gh stack init --base <base> <branch-1> <branch-2> ...
-   gh stack sync
-   gh stack submit
-   ```
-3. Use `gh stack submit` to create the linked draft PRs on GitHub with their concern-specific titles and descriptions.
-4. Verify stack structure: PR 1 targets `<base>`, PR 2 targets `<branch-1>`, PR 3 targets `<branch-2>`.
-5. Stacks merge bottom-up: after PR 1 merges, use `gh stack sync` to rebase and retarget PR 2.
+### Stack procedure
+
+For every dependent group, use `gh stack`. Never hand-chain `gh pr create --base` calls or treat Git branches alone as a registered stack.
+
+1. Check `gh stack --version` before building layers. Stop if unavailable. For existing layers, inspect their PRs and run `gh stack view` from the proposed branches. Reuse a matching registration. An explicit unregistered result allows adoption; ambiguous membership, conflicting stacks or other inspection errors block submission.
+2. For a new stack, build or adopt the approved branches bottom-up. Run `gh stack init --base <trunk> <bottom> <next> ...` with every layer in dependency order, even if the branches already exist. Do not reinitialize a registered stack.
+3. Run `gh stack view --short`. Confirm the exact approved trunk, branches, order and ancestry. Stop on any warning, missing or extra layer, or mismatch. Never run `gh stack sync` automatically; get approval for any history rewrite and recheck before submitting.
+4. Only with push and PR authorization for the whole group, run `gh stack submit --auto` once. It pushes branches, may retarget existing PRs and creates new drafts with generated titles. Never pass `--open`.
+5. Apply each approved title and body to its new draft with `gh pr edit <pr> --title "<title>" --body-file <file>`. Preserve existing PR content unless edits were approved. Verify stack membership with `gh stack view` and check each PR with `gh pr view <pr> --json url,title,body,isDraft,headRefName,baseRefName`. Compare against the preview: bottom targets trunk, each other layer targets its immediate dependency. Report any mismatch or partial submission and reconcile remote state before retrying.
 
 ### Executing Strategy 3: Parallel Worktrees
 1. For each independent concern, create an isolated Git worktree:
@@ -238,11 +203,6 @@ Explain the purpose of this layer within the larger change: how it contributes t
 
 ---
 
-## Red Flags (Stop and Split)
-- More than 10 files modified in a single PR
-- Multiple unrelated change types (`feat` mixed with `refactor` or `chore`)
-- "While I'm here, let me also..."
-- The PR description requires "and" in the title or summary
-- A reviewer would take > 20 minutes to understand the diff
+## When to revisit a split
 
-**Remember**: A 5-file PR merged today > a 50-file PR "almost done". Effortless reviewability is the standard of senior engineering.
+If the diff or base changes, recheck the budget and dependencies. A new outcome or an exceeded limit needs a revised proposal. A wording change alone doesn't turn one outcome into two.
