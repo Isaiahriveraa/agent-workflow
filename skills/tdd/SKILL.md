@@ -5,7 +5,7 @@ description: "Use when the user wants a feature or fix built test-first. Runs re
 
 # Test-Driven Development
 
-TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle — consult them before and during the loop, not after.
+Work one behavior at a time. Watch the test fail for the intended reason, make the smallest change that passes, then repeat. Keep the test as regression coverage.
 
 When exploring the codebase, read the project's domain docs (`context/`, `CONTEXT.md`, and ADRs if they exist) so test names and interface vocabulary match the project's domain language.
 
@@ -13,20 +13,17 @@ When exploring the codebase, read the project's domain docs (`context/`, `CONTEX
 
 Tests verify behavior through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification — "user can checkout with valid cart" tells you exactly what capability exists — and survives refactors because it doesn't care about internal structure.
 
-Before choosing assertions, consult [tests.md](tests.md) for contract selection, frontend/backend examples, and the two quality checks: a behavior-preserving refactor stays green; a plausible defect turns red. See [mocking.md](mocking.md) for mocking guidelines.
-### What tests are permanent
-
-- **Tests that prove behavior are permanent, frontend included**: Durable regression coverage for business logic, API contracts, data boundaries, error states, edge cases, and user-visible UI behavior.
-- **Tests that pin how the UI is built are scaffolding**: Markup shape, class names, styles, DOM snapshots, internal state — they prove nothing durable and break on every refactor. Clean them up before committing unless the user explicitly asks to keep them.
-
+Before choosing assertions, consult [tests.md](tests.md) for contract selection and examples. Use [mocking.md](mocking.md) when a real collaborator is unsafe, expensive, or hard to control. If a test pins an implementation detail, protect its useful guarantee first. Follow [test cleanup](../../references/test-cleanup.md) for rewrite and deletion permissions.
 
 ## Seams — where tests go
 
-A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
+Choose the smallest boundary where a caller can observe the promised result. Follow the [delivery speed and approvals](../../AGENTS.md#pick-the-speed-before-coding) already in effect. TDD adds no approval step.
 
-**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. You can't test everything — agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+- **Small fix:** Use the existing contract and nearby tests. Start with the failing case without asking the user to pick a test location.
+- **Full change:** Wait for technical approval and placement. Reuse the approved behavior and test boundaries without asking again.
+- **Unsettled behavior:** If the choice changes what a caller can rely on, explain the competing outcomes and ask which one is required. If a local fix would change a shared contract, stop and reassess the speed first.
 
-Ask: "What's the public interface, and which seams should we test?"
+For example, a component test can prove that clicking Sign out requests logout. To prove the session ends, sign out and try to access a protected page.
 
 ## Anti-patterns
 
@@ -91,43 +88,19 @@ Default values should be valid but obviously fake — `"Test User"`, `0`, `crypt
 
 - **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring is not part of the loop.** It belongs to the cleanup stage — run `code-judgment` before `code-review` — not the red → green implementation cycle.
+- **Refactor on green.** Keep cleanup separate from the change that makes the test pass. Follow the selected speed's review requirements.
 
 ## Workflow
 
-### 1. Planning
+### 1. Choose the first behavior
 
-Before writing any code:
+Name the caller, expected result, and plausible defect the test must catch. For a new module, use the approved [interface contract](../codebase-design/SKILL.md#designing-a-new-module) before writing its implementation.
 
-- [ ] Confirm with user what interface changes are needed
-- [ ] For a new module, write the interface contract before the implementation — signature plus the comment a caller would read (see `codebase-design` → Designing a new module)
-- [ ] Confirm with user which seams to test (agree the seams)
-- [ ] List the behaviors to test (not implementation steps)
-- [ ] Get user approval on the plan
+### 2. Exercise one behavior
 
-### 2. Tracer Bullet (first cycle)
+Write one test through the chosen interface. Run it and confirm the failure exposes the missing behavior, not a broken fixture. Make the smallest change that passes. Repeat for the next behavior.
 
-Write ONE test that confirms ONE thing about the system:
-
-```
-RED:   Write test for first behavior → test fails
-GREEN: Write minimal code to pass → test passes
-```
-
-This is your tracer bullet — proves the path works end-to-end.
-
-### 3. Incremental Loop
-
-For each remaining behavior:
-
-```
-RED:   Write next test → fails
-GREEN: Minimal code to pass → passes
-```
-
-One test at a time. Only enough code to pass current test. Don't anticipate future tests.
-
-### 4. Refactor (after all tests pass)
+### 3. Refactor (after all tests pass)
 
 After all tests are green, look for refactoring opportunities:
 

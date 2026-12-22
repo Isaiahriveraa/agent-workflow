@@ -6,7 +6,7 @@ Read Step 9 for full reviews and findings structure. Observe-only runs read Step
 
 With `--review-only`, the output is the Step 13 report instead of this presentation.
 
-When `--no-revise` is set and `--fix` is absent, nothing was applied — present the adjudicated review as a read-only result. Otherwise present the adjudicated review together with what the revision and fixes changed. Read the template at `templates/review.md`, fill the placeholders, and emit the result.
+Report what actually ran and what changed, including tests or fixes from hardening. `--no-revise` skips revision but does not establish that the run was read-only. Distinguish applied changes from proposals and name checks that could not run. Use `templates/review.md` for the result.
 
 Use this structure:
 ```text

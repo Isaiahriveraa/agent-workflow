@@ -3,45 +3,31 @@ name: research
 description: "Use when a factual question or a Research issue needs cited evidence. Investigates the missing facts and does not implement."
 ---
 
-## Standalone questions and in-mode research
+# Research
 
-For an explicit question outside a delivery queue, use `~/.agents/profiles/research.md`.
-Do not load the coding workflow, create issues, reconcile GitHub state, or spawn
-a background agent. Inspect only sources relevant to the question. Return a short
-answer with decisive evidence and uncertainty; save a report only when requested
-or needed for an agreed ongoing investigation. A bounded research activity inside
-Sprint or School returns to that mode without bypassing the human's pending attempt.
+Start with the question and the decision it informs. Ask for clarification only if the answer would change what you investigate.
 
-The remaining delivery-specific selection and artifact rules apply only when the
-request names an issue, such as a Research issue on the Project. In that case,
-read `~/.agents/references/workflow.md` as the authoritative contract.
+- **Standalone or in-mode question:** Follow the [research profile](../../profiles/research.md) and the evidence checks below. Give a short answer with sources and uncertainty, then stop. No delivery workflow, background agent, or automatic artifact. Return to the active mode without bypassing a pending learner attempt.
+- **Named Research issue:** Follow the [workflow](../../references/workflow.md) and select the scope below before investigating. A recommendation is not the user's decision.
+
+## When the evidence is enough
+
+1. **Check what's already known.** Reuse relevant local behavior, tests, and prior findings if they still apply. Identify the missing fact that could change the answer. If there isn't one, skip the external search.
+2. **Use the source that owns the claim.** Check the installed version for what this project does and the matching primary documentation for what it promises. Cite the source beside the claim. Separate observation, inference, and recommendation.
+3. **Resolve conflicts by scope.** Compare versions, dates, platforms, and configuration before choosing between sources. A newer release note doesn't establish support in an older installed version. If two applicable sources still disagree, show both, explain what hinges on the difference, and name the check that could settle it.
+4. **Stop when more evidence wouldn't change the answer.** If a decisive fact is unavailable, give the supported part of the answer and explain the limit. Don't present an unresolved choice as settled.
 
 ## Select the delivery research scope
 
-An explicit issue or question takes priority; ask only when the scope is genuinely unclear. Read the issue with `gh issue view <n> --json title,body,state,blockedBy,parent` and its comments. Research only that issue's question; never research the backlog. If its blocked-by issues are open, report the blocker instead of researching something else. A Research issue ends in a decision: state the options, the evidence, and the recommendation, and ask the user to choose.
+Read `gh issue view <n> --json title,body,state,blockedBy,parent,comments`. If a dependency is open, report the blocker and stop. Stay with this question and its agreed timebox; don't research the backlog.
 
-Read the issue and any linked prior research. Before outside documentation, inspect the current relevant local modules, callers, and tests to establish what already exists and which facts are actually missing. Investigate only those gaps for this slice. Reuse existing evidence rather than generating a duplicate without a reason. If no evidence is missing, skip the external pass and report that result. Standalone research on an explicit question needs no issue; inspect relevant local context when available.
+Check linked findings and relevant modules, callers, and tests first. Investigate remaining gaps in this session. Delegate only when [authorized](../../AGENTS.md#pick-the-speed-before-coding) and available, and only for a missing fact. Verify the returned evidence before relying on it.
 
-Spin up a **background agent** to do the research, so you keep working while it
-reads the bounded question. Do not delegate an external pass when existing evidence already answers it.
-
-Its job:
-
-1. Investigate the question against **primary sources** (official docs, source
-   code, specs, first-party APIs), not a secondary write-up of them. Follow
-   every claim back to the source that owns it.
-2. Reuse the linked research artifact when it covers this question. Only for a new evidence topic, use the `research` generator profile to create a single Markdown artifact:
-   `python3 ~/.agents/scripts/new-artifact.py --type research --topic "<topic>"`
-3. Fill in the generated scaffold. It is the structural source of truth;
-   preserve its frontmatter and complete it rather than copying a separate
-   full Markdown template.
-4. Write the findings to that single file, citing each claim's source.
-5. Save it where the repo already keeps such notes; match the existing
-   convention, and if there is none, use the generated location and say where.
+Reuse the linked note when it covers the question. For a new topic, generate one note with `python3 ~/.agents/scripts/new-artifact.py --type research --topic "<topic>"`. Preserve its frontmatter and scaffold. Record the evidence, options, and recommendation there, following the repository's location convention or the generated path.
 
 ## External services
 
-When the question involves an external service or API, also establish:
+For a tracked integration decision, establish the details that could change the recommendation:
 
 1. **SDK first** — whether a first-party SDK exists for our stack, and if so,
    prefer it over hand-rolled HTTP calls: name the package, version, and
@@ -68,6 +54,6 @@ Research may list architecture options and suggest one, but it never chooses one
 
 ## Completion
 
-Refresh affected evidence, issue links, and open questions after feedback; distinguish verified facts from assumptions. Post the decision summary on the issue only when the user asks, never a private `context/` path, and do not infer approval to publish, implement, or merge. Research informs one later plan; it does not plan or start delivery.
+Refresh affected evidence, issue links, and open questions after feedback; distinguish verified facts from assumptions. For a tracked investigation, record the confirmed decision under [tracking authority](../../AGENTS.md#authority-and-conflict-resolution). Never post a private `context/` path, and do not infer approval to publish, implement, or merge. Research informs one later plan; it does not plan or start delivery.
 
-The human-facing synthesis follows the **Research** report shape in `references/communication.md`: Question, Conclusion, Key Evidence, Options & Tradeoffs, Recommendation, and Remaining Uncertainty. Reference the cited Markdown file in the response.
+For a tracked investigation, use the [Research report shape](../../references/communication.md#report-shapes), link the cited note in the private reply, and ask the user to choose. Leave the decision open until they answer.

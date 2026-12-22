@@ -1,34 +1,47 @@
 ---
 name: code-review
-description: "Use when reviewing a diff for bugs and broken contracts. Independent reviewers judge it; behavior changes stay with the user."
+description: "Use when checking a diff for bugs or broken contracts. Distinguish findings only, independent review, and authorized revisions."
 argument-hint: "[scope] [--fix] [--no-revise] [--artifact] [--runner ask|subagents|opencode|omp] [--review-only --report <path>]"
 shell-timeout: 10
 ---
 
 # Code Review
 
-Review changes using independent adversarial contexts. The goal is not to summarize the implementation or confirm it looks reasonable. Find concrete behavioral failures and evidenced comprehension/design problems in the diff. The existing complexity reviser owns supervised readability cleanup; do not add a parallel cleaner agent.
+Report reachable failures and design problems the diff introduces. Lead with the most consequential finding, the evidence, and what the caller experiences. Separate verified defects from design suggestions.
 
 ## Start Here: Select Mode and Load References
 
-First apply [review and delegation authority](../../AGENTS.md#pick-the-speed-before-coding). Honor skips. For an unchanged scope, reuse verified coverage of the required review type unless a fresh pass was requested. Recheck changed dependencies and integration points. If independent review is unauthorized or unavailable, inspect the diff in session for reachable failures, caller guarantees and design risks. Report “self-review, not independent” and stop before runner selection or dispatch. This cannot satisfy a mandatory independent grouping check.
+Apply [review and delegation authority](../../AGENTS.md#pick-the-speed-before-coding) first. Honor skips. Reuse verified coverage of the same kind for unchanged work unless a fresh pass was requested. Recheck affected dependencies and integration points.
 
-For a findings-only advisory request, use the supplied read-only scope. Report evidence and limitations directly. Do not run writing stages, create artifacts, ask for a runner or start the full pipeline. These instructions do not replace the delegated `--review-only --report` protocol.
+**Who reviews and who may edit are separate decisions.** Choose the first matching route:
 
-For other reviews, this file owns routing. Read references only when their stage is needed; do not load the entire directory. Reference paths are relative to this skill root. Helpers, templates, and `${SKILL_DIR}` continue to refer to the skill root, not `references/`.
+| Request | Action and stopping point |
+| --- | --- |
+| Delegated `--review-only --report <path>` | Use the observe-only steps below. Write only the required report and findings. If required reviewers can't run, report `blocked` rather than substituting self-review. |
+| In-session advice, such as “spot bugs in this diff” | Inspect the supplied scope. Return findings, evidence, and limits, then stop. No runner prompt, artifacts, edits, or full pipeline. |
+| Independent review unavailable or not authorized | Check reachable failures, caller guarantees, and design risks in session. Report “self-review, not independent” and name any unmet independent check. Stop before dispatch. |
+| Authorized independent review | Keep reviewers separate from the author. For independent findings only, skip hardening and revision, report the findings, and stop before QA and artifacts. |
 
-1. Parse scope and flags below. For every mode, read [setup](references/setup.md) and run Steps 1-2. Stop if the selected scope has no changes. Then read [triage](references/triage.md): read the diff, split it into concerns, and pick only the reviewers its triggers call for. Triage decides every spawn below, including the hardener and adjudicator.
+Label any in-session assessment of your own work “self-review, not independent”. It cannot satisfy an independent grouping check.
+
+**Revisions:** A review request alone grants no edit permission. In a full review that permits edits, apply [implementation ownership](#preserve-implementation-ownership) and [decision authority](#decision-authority-and-communication) before any writing stage. `--fix` does not approve a behavior change. Test deletion requires [separate authorization](../../references/test-cleanup.md). `--no-revise` skips revision, not hardening.
+
+### Pipeline for independent and delegated reviews
+
+Load only the references for the selected route. Paths and `${SKILL_DIR}` are relative to the skill root.
+
+1. Parse scope and flags below. Read [setup](references/setup.md) and run Steps 1-2. Stop if the selected scope has no changes. Use [triage](references/triage.md) to select only the reviewers the diff needs, within the permissions above.
 2. **Observe-only (`--review-only --report <path>`):** do not ask for a runner or dispatch again. Read [review process](references/review-process.md) for Steps 4, 6, and 7; load [deep review](references/deep-review.md) only for specialists triage selected. Finish with Step 13 in [reporting](references/reporting.md), using Step 9 only for findings formatting. Do not load or execute hardening, revision, external dispatch, or QA.
-3. **Full review, local subagents:** choose the runner after baseline checks. Read [hardening](references/hardening.md) for Step 3, only when triage selected the hardener, then [review process](references/review-process.md) for Steps 4-7, loading [deep review](references/deep-review.md) only for specialists triage selected.
-4. **Full review, OpenCode or OMP:** read the selected dispatch section of [external runners](references/external-runners.md). The original harness loads [hardening](references/hardening.md); the external child starts here in observe-only mode. Do not run a second local review. Read the returned findings before proceeding.
-5. **Apply feedback in the original harness:** load [complexity revision](references/complexity-revision.md) for Step 8 when `--fix` is present or revision is enabled. Skip defect application without `--fix` and skip revision with `--no-revise`. Authorized scoped test cleanup runs directly without per-test proposals or approval, followed by retrospective evidence and inspection. Unrelated design revisions use proposal → main-model evaluation → accepted implementation → inspection. Retain fresh adversarial validation for both.
-6. **Finish a full review:** read Step 9 in [reporting](references/reporting.md), then Steps 10-12 in [completion](references/completion.md) for human QA, completion, and optional artifacts.
+3. **Full review:** choose the runner after baseline checks. Only the original session runs [hardening](references/hardening.md) (Step 3), and only when triage selects it and edits are permitted.
+4. **Run one review.** For local subagents, use [review process](references/review-process.md) for Steps 4-7 and [deep review](references/deep-review.md) only for selected specialists. For OpenCode or OMP, follow the chosen [external runner](references/external-runners.md). The child uses observe-only mode. Read its findings instead of running a second review.
+5. **Apply authorized feedback in the original session only.** Skip Step 8 without edit permission. Otherwise load [complexity revision](references/complexity-revision.md) for `--fix` or enabled revision. Skip defect application without `--fix` and revision with `--no-revise`. The existing `complexity-reviser` handles supervised cleanup, never a parallel cleaner. Inspect edits and require fresh independent validation.
+6. **Report:** use Step 9 in [reporting](references/reporting.md). Stop here for findings only. For a full review, use Steps 10-12 in [completion](references/completion.md) within the requested scope. Never write an artifact against an explicit read-only instruction.
 
 Step numbers are stable across references so existing delegated prompts that request Steps 1, 2, and 4-7 still work. Follow this routing even when a caller names the old step numbers.
 
 ### Delegation Context
 
-Do not assume children inherit the parent's loaded instructions. Provide each child the relevant shared rules, explicit mode, necessary reference paths (absolute paths when the child may start elsewhere), and the role-specific context prescribed by that reference. Writers receive Decision Authority and Communication; the reviser additionally receives the supervision section of `references/complexity-revision.md`. Keep reviewer contexts minimal and independent: no author reasoning, parent design discussion, or other reviewers' findings. External prompts still invoke this entry point in observe-only mode.
+Do not assume children inherit the parent's loaded instructions. Provide each child the relevant shared rules, explicit mode, necessary reference paths (absolute paths when the child may start elsewhere), and the role-specific context prescribed by that reference. Give writers Decision Authority and Communication. Give the reviser the supervision section of `references/complexity-revision.md` too. Keep reviewer contexts minimal and independent: no author reasoning, parent design discussion, or other reviewers' findings. External prompts still invoke this entry point in observe-only mode.
 
 ### Preserve implementation ownership
 
@@ -50,10 +63,10 @@ behavior-change approval or bypass the fresh validation pass.
 
 ```text
 setup + baseline → triage the diff (concerns → lenses) → choose runner
-    → hardener if triage selected it
+    → hardener if selected and edits permitted
     → only the reviewers triage selected → adjudicator if any findings
-    → verified findings → approved fixes with --fix
-    → supervised complexity revision (unless --no-revise)
+    → verified findings → approved fixes with --fix (if edits permitted)
+    → supervised complexity revision (if permitted, unless --no-revise)
     → regression checks + fresh adversarial validation
     → human QA preparation → human verdict
 ```
@@ -64,7 +77,8 @@ With `--review-only --report <path>`:
 resolve scope → gather context → triage → selected reviewers → adjudicator if any findings → Step 13 report
 ```
 
-Role separation is mandatory:
+Role separation for independent review:
+
 - The author or implementer does not review its own reasoning.
 - The hardener proves failures and supplies tests and smallest fixes under the implementation ownership rule; accepted tests enter the diff before reviewers see it.
 - Reviewers do not implement fixes.
@@ -91,6 +105,7 @@ Scope resolution is delegated to the bundled helper at Step 1 — it depends on 
 `$ARGUMENTS` may contain one scope and optional flags.
 
 ### Scope
+
 - empty — current branch versus its default branch
 - `working` — unstaged tracked changes
 - `staged` — staged changes
@@ -101,6 +116,7 @@ Scope resolution is delegated to the bundled helper at Step 1 — it depends on 
 - a checked-out branch name
 
 ### Flags
+
 - `--fix` — apply verified fixes after approval of their behavior changes and add regression tests; this flag is not behavior-change approval
 - `--no-revise` — skip complexity revision only. This does not disable hardening or guarantee a read-only review.
 - `--artifact` — write a persistent Markdown review document
@@ -113,7 +129,8 @@ Do not ask for confirmation when scope can be resolved safely. Ask only when the
 
 **Default runner:** `ask`
 
-Where the review runs. The default runner is the setting; change it on the line above. `--runner` overrides it for one run.
+`--runner` overrides the default for one authorized independent review.
+
 - `ask` — after the baseline checks and before the hardener, use the harness's question tool to offer "Subagents in this harness (Recommended)", "OpenCode pane in Herdr", or "OMP CLI in Herdr". Follow the answer and do not ask about the runner again in the same run. Runner selection is separate from behavior-change approval.
 - `subagents` — run the Core Loop in this harness: hardener, reviewers, adjudicator, revision, and QA prep as subagents here.
 - `opencode` — run the OpenCode Dispatch section in `references/external-runners.md`.
@@ -125,7 +142,7 @@ Where the review runs. The default runner is the setting; change it on the line 
 
 The original harness's main model remains the user's point of contact for every runner. Delegating review changes its location, not who owns product decisions. External reviewers only return adjudicated findings; code-writing stages stay in the original harness.
 
-- **Act, verify, inform:** behavior-preserving refactors may proceed without routine permission requests. Authorized automatic test cleanup directly removes redundant/obsolete implementation-only assertions and rewrites useful guarantees through behavior interfaces; report Keep / Rewrite / Delete retrospectively, not as per-test proposals. Keep/report blocked on unique-coverage uncertainty. For unrelated design revisions, the specialized complexity reviser proposes the smallest simplification using `codebase-design` principles: deep modules, information hiding, fewer dependencies, and less cognitive load. The main model evaluates the proposal before authorizing implementation and inspects the result afterward; it supervises rather than duplicating the reviser's design work. It also inspects the actual result of automatic cleanup. Briefly report what changed, why it is simpler, and the checks actually run. Reviewers remain independent and read-only; ownership and explicit skip/read-only restrictions remain in force.
+- **Within an authorized revision:** The complexity reviser proposes the smallest behavior-preserving simplification. The main model evaluates the proposal before implementation and inspects the result afterward. Authorized automatic test cleanup proceeds directly within scope; report Keep / Rewrite / Delete retrospectively. Keep uncertain coverage and report what blocked the decision. Report the changes and checks actually run. Reviewers remain independent and read-only.
 - **Explain, ask, wait:** before adding, removing, or changing observable behavior, explain the current behavior, proposed behavior, and reason in plain language, then wait for the user's decision. Bug fixes also change behavior; neither `--fix` nor a reproduced failure grants approval. Record explicit approval for the specific change and pass it to the writer; do not repeatedly ask for that same approved change.
 - **Uncertainty needs a decision:** if behavior preservation cannot be established, report the uncertainty rather than labeling the change a refactor. Observable behavior includes public contracts, errors, persisted data, side effects, and customer workflows, not just UI output.
 - **Safety gates remain:** destructive, security-sensitive, or dependency changes still follow repository approval rules even during a refactor.
