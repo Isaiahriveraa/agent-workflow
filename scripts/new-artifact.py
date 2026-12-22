@@ -61,7 +61,7 @@ def profile_template(kind: str, title: str, date_str: str, time_str: str) -> str
         if kind == "plans" and section == "Status":
             placeholder = "**Plan status:** draft"
         elif kind == "plans" and section == "Ticket":
-            placeholder = "**Ticket:** <!-- #<issue number>, or \"direct request\". -->"
+            placeholder = "**Ticket:** <!-- #<issue number> -->"
         elif kind == "plans" and section == "Code baseline":
             placeholder = "**Planned at:** <!-- Full commit SHA inspected for this ticket. -->\n\n**In-scope files:** <!-- Comma-separated repository-relative literal paths; no globs. -->"
         elif kind == "plans" and section == "Answers the ticket":
@@ -77,7 +77,7 @@ def profile_template(kind: str, title: str, date_str: str, time_str: str) -> str
                 "Situation and who": "<!-- Who has the problem, how it shows up, and today's workaround. -->",
                 "Opportunity": "<!-- In 1-2 sentences, what could improve and why; do not prescribe implementation. -->",
                 "Success and worth it": "**Success:** <!-- 1-3 observable results with a baseline; label unknown baselines. -->\n\n**Worth it:** <!-- Why the improvement justifies the effort; material feasibility, privacy, or safety concerns only. -->",
-                "Proposed experience": "<!-- Short walkthrough plus a mandatory Mermaid flowchart: starting state, action, visible result, and a consequential failure. Use simple syntax and quoted labels; the text must also stand alone. Link any sketch or prototype and the question it explores. -->",
+                "Proposed experience": "<!-- Explain the starting state, action, visible result and a consequential failure. An optional diagram can clarify branches; the text must stand alone. Link any sketch or prototype and the question it explores. -->",
                 "Scope and slices": "**In:** <!-- Included behavior. -->\n\n**Out:** <!-- Deliberate exclusions. -->\n\n<!-- Ordered end-to-end slices for this outcome, each with Must/Should/Could priority and blockers. Mark the first-release line. Independent outcomes belong in separate designs, each with its own index. -->",
                 "Key nouns": "<!-- Only terms needed to understand this design; bold each term and define it briefly, including meaningful relationships. Omit if unnecessary. -->",
                 "Decisions": "**Investment:** <!-- Invest, explore more, defer, or stop. Only the user decides. -->\n\n**Decided:** <!-- Settled answer, not an unanswered question. Move resolved questions here. -->",
@@ -204,15 +204,35 @@ def parse_args() -> argparse.Namespace:
     operation.add_argument("--recall", nargs="?", const="", metavar="HANDOFF", help="List recent handoffs or resolve one path without writing.")
     parser.add_argument("--topic", nargs="*", dest="topic_flag", help="Topic for the generated file")
     parser.add_argument("topic", nargs="*", help="Topic for the generated file")
-    return parser.parse_args()
+    parser.add_argument("--split", action="store_true", help="Start a multi-file technical plan with an index")
+    args = parser.parse_args()
+    if args.split and args.art_type != "plans":
+        parser.error("--split requires --type plans")
+    return args
+
+
+def write_plan(base: pathlib.Path, split: bool, body: str) -> None:
+    flat = base.with_suffix(".md")
+    index = base / "00-index.md"
+    if any(p.is_symlink() for p in (base.parent, base, flat, index)):
+        sys.exit(f"Error: unsafe plan path: {base}")
+    if flat.exists() and base.exists():
+        sys.exit(f"Error: both plan layouts exist for {base}")
+    if flat.exists() and (split or not flat.is_file()):
+        sys.exit(f"Error: inspect the existing plan before splitting: {flat}")
+    if base.exists() and not index.is_file():
+        sys.exit(f"Error: expected a plan index at {index}")
+    target = index if split or base.exists() else flat
+    if target.exists():
+        print(f"Already exists: {target}")
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("x", encoding="utf-8") as handle:
+        handle.write(body)
+    print(f"Created: {target}")
 
 
 def bundle_files(kind: str, title: str, date_str: str, time_str: str) -> dict[str, str]:
-    if kind == "plans":
-        index = profile_template("plans", title, date_str, time_str)
-        return {
-            "00-index.md": index,
-        }
     if kind == "designs":
         index = profile_template("designs", title, date_str, time_str)
         return {
@@ -222,18 +242,10 @@ def bundle_files(kind: str, title: str, date_str: str, time_str: str) -> dict[st
     return {
         ticket_name: (
             f"# {title}\n\n"
-            "Parent: #<!-- n -->\n\n"
-            "## Change\n\n"
-            "<!-- Who needs what to become possible or different? Describe the desired behavior, not code changes. -->\n\n"
-            "## Why\n\n"
-            "<!-- What happens today and why this specific change matters. Link the parent for the broader design; do not copy it. -->\n\n"
-            "## Flowchart\n\n"
-            "<!-- A mandatory Mermaid flowchart for this slice: main path and consequential failure, with simple syntax and quoted labels. -->\n\n"
+            "<!-- Who is affected, what happens today and why does it matter? Describe the change in plain language. -->\n\n"
+            "<!-- For one outcome, use a sentence instead of the checklist. -->\n"
             "## Done when\n\n"
-            "<!-- The acceptance criteria: observable outcomes, including failure, access, and accessibility behavior where relevant. Keep technical tasks in the plan. -->\n"
-            "- [ ] Given <!-- state -->, when <!-- action -->, then <!-- observable result -->\n\n"
-            "## Out of scope\n\n"
-            "<!-- What this ticket deliberately excludes; link related issues rather than repeating their scope. -->\n"
+            "- [ ] <!-- One observable result. Include failure, access and accessibility where relevant. -->\n"
         ),
     }
 
@@ -270,11 +282,14 @@ def main() -> None:
             filepath.write_text(glossary_template(title, date_str, time_str), encoding="utf-8")
             print(f"Created: {filepath}")
         return
-    if args.art_type in ("plans", "issues", "designs"):
-        folder = context / args.art_type / slug(raw_topic)
+    if args.art_type == "plans":
+        base = context / "plans" / slug(raw_topic)
         if configured:
-            folder = contained_path(folder, context)
-            contained_path(folder / "00-index.md", context)
+            contained_path(base, context)
+        write_plan(base, args.split, profile_template("plans", title, date_str, time_str))
+        return
+    if args.art_type in ("issues", "designs"):
+        folder = context / args.art_type / slug(raw_topic)
         files = bundle_files(args.art_type, title, date_str, time_str)
         if folder.exists():
             print(f"Already exists: {folder}")

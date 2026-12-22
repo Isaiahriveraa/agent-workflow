@@ -55,7 +55,7 @@ function assertRouting(app, context) {
 	assert.equal(fs.existsSync(path.join(context, "handoffs")), false, "recall must not scaffold");
 	const plan = invoke(app, "--type", "plans", "calendar");
 	assert.equal(plan.status, 0, plan.stderr);
-	assert.deepEqual(createdPaths(plan.stdout), [path.join(context, "plans", "calendar", "00-index.md")]);
+	assert.deepEqual(createdPaths(plan.stdout), [path.join(context, "plans", "calendar.md")]);
 	const handoff = invoke(app, "--type", "handoffs", "calendar");
 	assert.equal(handoff.status, 0, handoff.stderr);
 	const [file] = createdPaths(handoff.stdout);
@@ -98,7 +98,7 @@ describe("project context routing", () => {
 		const link = path.join(app, "context");
 		fs.symlinkSync(target, link);
 		assertRouting(app, link);
-		assert.ok(fs.existsSync(path.join(target, "plans", "calendar", "00-index.md")));
+		assert.ok(fs.existsSync(path.join(target, "plans", "calendar.md")));
 	});
 
 	for (const setting of [undefined, "local"]) {
@@ -176,7 +176,7 @@ describe("new-artifact.py", () => {
 		}
 		assert.match(design, /Invest, explore more, defer, or stop/);
 
-		const planOutput = run(root, "--type", "plans", "checkout flow");
+		const planOutput = run(root, "--type", "plans", "checkout flow", "--split");
 		const planRoot = path.join(root, "context", "plans", "checkout-flow");
 		assert.deepEqual(fs.readdirSync(planRoot).sort(), ["00-index.md"]);
 		assert.ok(planOutput.includes(path.join(planRoot, "00-index.md")));
@@ -201,10 +201,11 @@ describe("new-artifact.py", () => {
 		assert.ok(issueOutput.includes(path.join(issueRoot, "001-checkout-flow.md")));
 		const issue = fs.readFileSync(path.join(issueRoot, "001-checkout-flow.md"), "utf8");
 		assert.deepEqual([...issue.matchAll(/^## (.+)$/gm)].map((match) => match[1]), [
-			"Change", "Why", "Flowchart", "Done when", "Out of scope",
+			"Done when",
 		]);
-		assert.match(issue, /mandatory Mermaid flowchart/i);
-		assert.match(issue, /- \[ \] Given/);
+		assert.doesNotMatch(issue, /mandatory|Mermaid|^Parent:/im);
+		assert.match(issue, /who.*what.*why/i);
+		assert.match(issue, /- \[ \] .*observable/i);
 		assert.match(issue, /failure.*access.*where relevant/i);
 		assert.equal(/^(Priority|Size|Blocked by):/m.test(issue), false);
 		assert.equal(issue.includes("Tests pass · reviewed"), false);
@@ -222,7 +223,7 @@ describe("new-artifact.py", () => {
 		assert.match(content, /starting state, action, visible result/i);
 		assert.match(content, /not tested/i);
 		assert.match(content, /prototype.*question/i);
-		assert.match(content, /mandatory Mermaid flowchart/i);
+		assert.match(content, /optional.*diagram/i);
 		assert.ok(content.includes("**Decided:**"));
 		assert.ok(content.includes("**Open:**"));
 		assert.deepEqual([...content.matchAll(/^## (.+)$/gm)].map((match) => match[1]), [
@@ -233,10 +234,22 @@ describe("new-artifact.py", () => {
 		assert.equal(fs.existsSync(path.join(root, "context", "issues")), false);
 	});
 
+	it("keeps a flat plan intact and refuses ambiguous layouts", () => {
+		const root = fs.realpathSync(makeRepo());
+		const [file] = createdPaths(run(root, "--type", "plans", "small change"));
+		assert.equal(file, path.join(root, "context/plans/small-change.md"));
+		fs.appendFileSync(file, "manual note");
+		assert.ok(run(root, "--type", "plans", "small change").includes(file));
+		assert.ok(fs.readFileSync(file, "utf8").endsWith("manual note"));
+		assert.notEqual(invoke(root, "--type", "plans", "small change", "--split").status, 0);
+		fs.mkdirSync(file.slice(0, -3));
+		assert.notEqual(invoke(root, "--type", "plans", "small change").status, 0);
+	});
+
 	it("does not overwrite an existing bundle on rerun", () => {
 		const root = makeRepo();
 		const bundle = path.join(root, "context", "plans", "safe-rerun");
-		run(root, "--type", "plans", "safe rerun");
+		run(root, "--type", "plans", "safe rerun", "--split");
 		const index = path.join(bundle, "00-index.md");
 		fs.appendFileSync(index, "\nmanual note\n");
 		const output = run(root, "--type", "plans", "safe rerun");
