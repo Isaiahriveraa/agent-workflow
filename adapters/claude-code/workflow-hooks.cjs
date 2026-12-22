@@ -27,6 +27,7 @@ function handle(input) {
     const args = input.tool_input ?? {};
     const reminders = evaluate({
       phase: event === 'PreToolUse' ? 'before' : 'after',
+      cwd: input.cwd,
       command: input.tool_name === 'Bash' ? args.command : undefined,
       path: ['Write', 'Edit', 'MultiEdit'].includes(input.tool_name) ? args.file_path : undefined,
     }, state);

@@ -1,8 +1,9 @@
 const { basename } = require('node:path');
+const { feedback } = require('../scripts/agent-check.cjs');
 
 const FIRST_WRITE = 'Workflow: Match Quick, Small, or Full to the task. For a shared contract, schema, or ownership change, name callers and guarantees, look for reuse, and consult references/software-design.md. Use codebase-design for a real boundary decision; for shared UI, reuse components and semantic tokens.';
 const TEST_REFACTOR = 'Workflow: Before finishing, audit changed tests using references/test-cleanup.md. Name the behavior and plausible regression each test catches, compare nearby coverage, and prefer extending an existing test. Keep uncertain coverage; do not remove tests without scoped authorization.';
-const VERIFY = 'Workflow: At wrap-up, report what checks actually ran and what remains uncertain. For shared changes, say whether verification exercised the interface callers use.';
+const VERIFY = 'Workflow: Run node ~/.agents/scripts/agent-check.cjs changed alongside project checks. At wrap-up, report what checks actually ran and what remains uncertain. For shared changes, say whether verification exercised the interface callers use.';
 
 function consequential(command) {
   return /(?:^|[\s;&|])(?:git\s+(?:commit|push|switch|checkout|reset\s+--hard|clean\s+-[^\s]*f|worktree\s+(?:add|move|remove))|gh\s+(?:pr\s+(?:create|merge)|release\s+create)|rm\s+[^\n;&|]*-[^\s]*r[^\s;&|]*)(?=$|[\s;&|])/.test(command ?? '');
@@ -31,6 +32,7 @@ function evaluate(event, state) {
     state.tests = true;
     reminders.push(TEST_REFACTOR);
   }
+  reminders.push(...feedback(event.cwd ?? process.cwd(), event.path));
   return reminders;
 }
 

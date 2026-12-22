@@ -18,9 +18,9 @@ export default function (pi: ExtensionAPI) {
     for (const reminder of reminders) if (ctx.hasUI) ctx.ui.notify(reminder, 'warning');
     if (reminders.length) pi.sendMessage({ customType: 'workflow-reminder', content: reminders.join('\n'), display: false }, { deliverAs: 'steer' });
   });
-  pi.on('tool_result', event => {
+  pi.on('tool_result', (event, ctx) => {
     if (event.isError || !['write', 'edit'].includes(event.toolName)) return;
-    const reminders = evaluate({ phase: 'after', path: event.input.path }, state);
+    const reminders = evaluate({ phase: 'after', cwd: ctx?.cwd, path: event.input.path }, state);
     if (reminders.length) return { content: [...event.content, { type: 'text', text: reminders.join('\n') }] };
   });
 }
