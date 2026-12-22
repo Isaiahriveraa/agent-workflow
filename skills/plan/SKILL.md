@@ -6,7 +6,7 @@ argument-hint: "[idea, problem, or proposed change]"
 
 # Plan
 
-Help the user decide what should change. Reply in chat by default. Reuse an existing brief or overview rather than starting a second one. For deeper problem discovery, use [design](../design/SKILL.md). For a taken delivery issue or a direct Full build request, use [implementation-plan](../implementation-plan/SKILL.md) instead. Route Research issues to [research](../research/SKILL.md). Don't turn routine fixes into projects.
+Help the user decide what should change. Reply in chat by default. Reuse an existing brief or overview rather than starting a second one. For deeper problem discovery, use [design](../design/SKILL.md). For a build request, use [tackle](../tackle/SKILL.md) instead. Route Research issues to [research](../research/SKILL.md). Don't turn routine fixes into projects.
 
 ## Investigate before recommending
 
@@ -29,4 +29,4 @@ Leave filenames, signatures, test matrices and migration steps for technical pla
 
 ## Stop at direction
 
-Approval settles direction only. It does not authorize issue creation, implementation or publication. If requested, hand the agreed behavior and slices to [to-issues](../to-issues/SKILL.md) for a draft split. A direct build can skip issues. Follow the [workflow](../../references/workflow.md#the-flow) for subsequent approvals.
+Approval settles direction only. It does not authorize issue creation, implementation or publication. If requested, hand the agreed behavior and slices to [issues](../issues/SKILL.md) for tracking or a draft split. Direct builds use the same tracking rule. Follow the [workflow](../../references/workflow.md#the-flow) for subsequent approvals.

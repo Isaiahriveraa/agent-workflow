@@ -5,6 +5,8 @@ description: "Use when the user asks to commit work they reviewed. Makes atomic 
 
 # Atomic Commit (fast)
 
+Confirm the [issue](../issues/SKILL.md) for maintained work. Check the exact staged contents with `node ~/.agents/scripts/agent-check.cjs staged` when available. Findings are advisory, not permission to change the approved grouping.
+
 Turn the current changes into clean, atomic commits. The user is the reviewer,
 so no subagent review and no approval round trip: inspect, group, commit,
 report.

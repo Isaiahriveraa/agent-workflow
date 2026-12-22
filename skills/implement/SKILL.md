@@ -7,7 +7,7 @@ Read `~/.agents/references/workflow.md` from the skill hub and follow it as the 
 
 ## Start
 
-- **Direct request:** follow AGENTS.md **Pick the speed before coding**. Full speed plans first with `/skill:implementation-plan`; Quick and Small do not. Never invent issues for it.
+- **All maintained changes:** [resolve the issue](../issues/SKILL.md) before editing, including direct requests. Follow AGENTS.md for speed and authority. Only update Project fields when authorized; otherwise propose the update.
 - **Issue:** take an explicit issue, or the highest-priority Ready issue whose blocked-by issues are all closed:
 
   ```sh
@@ -15,7 +15,7 @@ Read `~/.agents/references/workflow.md` from the skill hub and follow it as the 
   gh issue view <n> --json title,body,state,blockedBy,parent
   ```
 
-  Never fall back to another issue when the requested one is blocked; say what blocks it. Move the card to In progress. If it is a Research issue, route to `/skill:research` for the bounded question and decision; do not create a coding plan or start implementation. For delivery issues, if no approved technical plan exists, write one with `/skill:implementation-plan` and wait for approval; approval means build. Taking an issue alone does not approve implementation.
+  Never fall back to another issue when the requested one is blocked; say what blocks it. Move the card to In progress. If it is a Research issue, route to `/skill:research` for the bounded question and decision; do not create a coding plan or start implementation. For Full delivery work, if no approved technical plan exists, write one with `/skill:implementation-plan` and wait for approval; approval means build. Taking a Full issue alone does not approve implementation. Quick and Small follow the direct request without a written plan.
 
 Run the merge sync in `references/workflow.md` first, so merged worktrees are cleaned up before new work starts. Place the work per AGENTS.md **Choose the worktree before implementation**. An open architecture choice inside the plan's scope (see `/skill:research`) stops work until the user answers it; if the answer changes the approach, return the plan for approval.
 
@@ -40,6 +40,6 @@ Then hand off the result:
 1. Record what was verified, reused or skipped and why. Distinguish self-review from independent review.
 2. Present the behavior walkthrough and verification in the **Implementation** report shape from `references/communication.md`, mapped to the issue's Done when items (or acceptance criteria on older issues). Report actual changes, verification, limitations, and any approved deviations; do not retell the design or copy the plan.
 3. Walkthrough approval accepts the result only. When the user explicitly authorizes a commit, use `/skill:commit` (`/skill:commit-review` only for unattended work). Open a PR through `/skill:pr` only when the user asks; it links the issue and briefly describes actual changes, checks, and remaining limitations, never a copied design, plan, or private `context/` file. Use `Closes #<n>` only with approval to close the issue on merge; otherwise use `Refs #<n>`.
-4. Move the card to In review only after local review is complete and a PR is open. The merge sync in `references/workflow.md` moves it to Done once the merge is verified against the acceptance criteria. Never merge, close the issue, or start the next issue without the user.
+4. Follow [ship](../ship/SKILL.md) for outcome reporting. When authorized, move the card to In review only after local review is complete and a PR is open. The merge sync in `references/workflow.md` moves it to Done once the merge is verified against the acceptance criteria. Never merge, close the issue, or start the next issue without the user.
 
 On resume, keep the approved plan's baseline and review your own expected diff; do not reset intentional changes. A material change in scope or decisions returns the plan for approval.

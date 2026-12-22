@@ -10,7 +10,22 @@ test('direction approval stops before delivery', () => {
   assert.doesNotMatch(plan, /plan-lint\.py|approval means build/i);
 });
 
-test('Full work and taken delivery issues use the technical skill', () => {
+test('direct requests and older routes respect the same issue gates', () => {
+  const authority = read('AGENTS.md');
+  assert.match(authority, /every maintained project change/i);
+  assert.match(authority, /personal projects/i);
+  assert.match(authority, /shared projects/i);
+  for (const file of ['skills/implement/SKILL.md', 'skills/implementation-plan/SKILL.md', 'skills/tackle/SKILL.md']) {
+    assert.match(read(file), /issues\/SKILL\.md/, file);
+  }
+  assert.match(read('skills/issues/SKILL.md'), /pause before implementation/i);
+  assert.match(read('skills/ship/SKILL.md'), /verified merge/i);
+  for (const file of ['README.md', 'references/workflow.md', 'skills/design/SKILL.md', 'skills/to-issues/SKILL.md']) {
+    assert.doesNotMatch(read(file), /mandatory (?:Mermaid )?flowchart|do not (?:need|require) a GitHub issue/i, file);
+  }
+});
+
+test('Full work uses the technical skill', () => {
   for (const path of ['AGENTS.md', 'references/workflow.md', 'skills/implement/SKILL.md', 'skills/skill-index/SKILL.md']) {
     assert.match(read(path), /implementation-plan/, path);
   }

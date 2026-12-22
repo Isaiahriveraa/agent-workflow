@@ -16,8 +16,8 @@ Use this for product changes, bugs whose intended behavior is unclear, backend w
 1. **Frame.** Preserve the user's brain spill, including deferred ideas. Name who has the problem, how it shows up, and today's workaround. Mark every claim certain, supposed, or unknown, and verify claims about current behavior against the code when it is available. Use `/skill:grill-with-docs` for unresolved behavior decisions, one topic at a time, reusing answers already given.
 2. **Challenge.** Before any overview, call out the red flags from the workflow contract (a solution in the problem statement, no measurable success, an assumed cause, only the requester quoted). Ask the questions that would change the decision, ranked by importance × uncertainty.
 3. **Ask for the decision.** Present the problem brief and ask: invest, explore more, defer, or stop. Stop here unless the user chooses invest.
-4. **Walk one experience.** From a realistic starting state through the user's actions to the visible result and one consequential failure. Sketch it as a Mermaid flowchart; use `/skill:prototype` discovery only when the interaction must be tried. For non-UI work, walk the caller's interaction.
-5. **Complete the design.** Extend the same document, not a second overview that repeats the brief. Add the proposed experience with its mandatory flowchart, scope and ordered slices with priorities, blockers, and a first-release line. Define only necessary key nouns and relationships. Put unresolved questions last in the main document; technical unknowns become Research issue candidates. Ask the user to approve the scope.
+4. **Walk one experience.** From a realistic starting state through the user's actions to the visible result and one consequential failure. Add a diagram only if it clarifies the flow; use `/skill:prototype` discovery only when the interaction must be tried. For non-UI work, walk the caller's interaction.
+5. **Complete the design.** Extend the same document, not a second overview that repeats the brief. Add the proposed experience, scope and ordered slices with priorities, blockers, and a first-release line. Define only necessary key nouns and relationships. Put unresolved questions last in the main document; technical unknowns become Research issue candidates. Ask the user to approve the scope.
 6. **Hand off.** Once the scope is approved, `/skill:to-issues` splits the slices into issues. Design does not publish issues or start implementation.
 
 ## Output
@@ -35,7 +35,7 @@ Use this section order:
 1. **Situation and who** — who struggles, what happens today, and the workaround.
 2. **Opportunity** — what could improve and why, in one or two sentences.
 3. **Success and worth it** — observable improvement, baseline, and why it merits the effort.
-4. **Proposed experience** — a short walkthrough and a mandatory Mermaid flowchart showing the starting state, actions, visible result, and a consequential failure. For non-UI work, show the caller's interaction.
+4. **Proposed experience** — a short walkthrough showing the starting state, actions, visible result, and a consequential failure. For non-UI work, show the caller's interaction.
 5. **Scope and slices** — **In**, **Out**, ordered end-to-end slices with Must/Should/Could priorities and blockers, and the first-release line.
 6. **Key nouns** — only terms and relationships needed to understand the design; omit if unnecessary.
 7. **Decisions** — the user's investment decision and settled answers labeled **Decided:**. Move resolved questions here with their answers.
@@ -50,7 +50,7 @@ Frame first, filling only the sections needed for the investment decision. Compl
 - Keep the user's meaning; label interpretations and user reports.
 - Write for a quick decision, not a record of the whole investigation. Use plain, human prose, short bullets, and one home for each fact. Do not repeat vision, goals, capabilities, or unknowns under extra headings.
 - Make Markdown readable in MarkText: `##` section headings, `###` only when needed, **bold** decisions and scan labels, italics sparingly for secondary context. Do not rely on renderer-specific callouts or collapsible sections.
-- Flowcharts are mandatory, not a substitute for the short walkthrough. Use fenced `mermaid` blocks, simple syntax, stable node IDs, and quoted labels. Fix syntax when updating a diagram; do not claim rendering was checked unless it was. Add other diagrams only when they clarify a decision.
+- Flowcharts are optional, not a substitute for the short walkthrough. Use fenced `mermaid` blocks, simple syntax, stable node IDs, and quoted labels. Fix syntax when updating a diagram; do not claim rendering was checked unless it was. Add other diagrams only when they clarify a decision.
 - Prefer observable behavior and plain language over technical prescriptions.
 - Research only what verifies current behavior or settles a material factual question, and cite it.
 - An open technical question never blocks the overview; it becomes a Research issue or is answered when its issue is taken.

@@ -5,6 +5,8 @@ description: "Use when opening or stacking a pull request. Writes the descriptio
 
 # Pull requests
 
+Before publishing maintained work, verify the [issue](../issues/SKILL.md). Reuse an existing PR when appropriate. Link with `Refs #<n>` unless closure on merge is authorized. Follow [ship](../ship/SKILL.md) steps 3–4 for status and outcomes without restarting delivery.
+
 Inspect the diff and propose one review decision per PR. For dependent PRs, the [stack procedure](#stack-procedure) is mandatory, even when branches already exist.
 
 ---
@@ -132,7 +134,7 @@ The final report gives the PR URL(s), the strategy used, and the reviewer's verd
 
 ## PR template
 
-Use the same body for preview and publication. Always include **Summary** and **Testing**. Omit unused sections, placeholders, file lists and repeated details.
+Use the same body for preview and publication. Always include **Summary** and **Testing**. Omit unused sections, placeholders, file lists and repeated details. Follow the issue-link rule above.
 
 ```markdown
 > **Stack context**
@@ -161,6 +163,8 @@ Use the same body for preview and publication. Always include **Summary** and **
 ## Rollout
 
 <Required migration, deployment order or compatibility step.>
+
+Refs #<issue>
 ```
 
 - **Stack context:** Only for stacked PRs. Describe the dependency, never the position, total, or a hand-maintained PR chain. Example: “Uses inventory reservations to reject orders that exceed available stock before checkout takes payment.”

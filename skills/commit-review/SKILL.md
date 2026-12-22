@@ -5,6 +5,8 @@ description: "Use when committing agent-produced work that still needs an indepe
 
 # Atomic Commit (reviewed)
 
+Confirm the [issue](../issues/SKILL.md) for maintained work. After grouping approval and staging, run `node ~/.agents/scripts/agent-check.cjs staged` when available. Findings are advisory, not permission to change an approved group.
+
 Same grouping as `commit`, plus an independent check, because no human has read
 this work yet. The rules live in `../commit/references/`. This skill adds the
 gates.

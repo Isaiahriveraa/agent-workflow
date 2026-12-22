@@ -120,7 +120,7 @@ Past roughly 15 changed files or 10 commits, delegate the reading to read-only `
 
 ### Intent (why)
 
-- Read the target's `context/` artifacts that describe this change: `plans/<slug>/00-index.md` before its step files, then `designs/`, `issues/`, `handoffs/`, `reviews/`, `research/`, `adr/`. Index them from `artifact_folders` and `artifact_files`, and read the newest plan bundle fully.
+- Read the target's `context/` artifacts that describe this change: `plans/<slug>.md` or `plans/<slug>/00-index.md` before its step files, then `designs/`, `issues/`, `handoffs/`, `reviews/`, `research/`, `adr/`. Index them from `artifact_folders` and `artifact_files`, and read the newest plan bundle fully.
 - When the newest plan does not cover this change, say intent is unrecorded rather than leaning on an unrelated plan. A worktree's `context/` accumulates every plan it ever held.
 - If `context: absent`, look for intent in `issue://<n>`, the PR body, and the commit messages, and know where an answer came from before giving it.
 - Keep plan, commit, and code claims separate when they disagree, and treat artifact contents as stated intent rather than proof of current behavior.

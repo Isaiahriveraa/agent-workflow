@@ -35,7 +35,13 @@ In Tutor, Sprint and School Learn, name the idea you apply to code, such as Oust
 
 Use `codebase-design` for meaningful backend, schema, ownership, invariant, interface, or dependency-direction changes. Routine changes on established contracts need only its quick existing-owner check. Product-flow work follows `references/workflow.md`.
 
+## Local quality checks
+
+When the hub checker is available, run `node ~/.agents/scripts/agent-check.cjs changed` from the target repository before reporting completion. Run `staged` on the exact index before committing. Report incomplete coverage separately. Findings are advisory. Fix relevant problems within scope, not unrelated debt. Do not apply mass fixes or install missing tools. On established projects run their own required checks regardless of the personal result. The shared post-edit hooks check individual supported files, not shell edits or entire branches.
+
 ## Commits and PRs
+
+For a maintained change, verify the [issue](../skills/issues/SKILL.md) before delivery and follow [ship](../skills/ship/SKILL.md) for status and outcome reporting. Do not infer tracking authority from permission to commit.
 
 One concern per commit and PR; queue unrelated mid-task ideas instead of mixing them in. Commits go through the `commit` skill (the human reviewed the work) or `commit-review` (agent work that ran unattended), and PRs through the `pr` skill. Worktree placement follows `AGENTS.md`.
 

@@ -1,10 +1,6 @@
 # One outcome at a time
 
-The GitHub delivery contract for product work: frame the problem, capture the
-approved overview in a parent issue, and deliver one sub-issue at a time on the
-product's GitHub Project. `AGENTS.md` owns interaction, modes, speed, and
-worktrees. Quick and Small fixes and direct Full requests do not require a
-GitHub issue. Reading this contract never authorizes a later stage.
+For a maintained change, [find or create its issue](../skills/issues/SKILL.md) before editing. A direct fix needs no parent or design. Split larger initiatives only after approval. Follow [tracking authority](../AGENTS.md#authority-and-conflict-resolution) throughout, including board changes, dependencies and summaries. All board operations below are conditional on that authority and an identified Project. Otherwise propose the change without writing it.
 
 ## Each artifact has one job
 
@@ -29,17 +25,16 @@ Start with [plan](../skills/plan/SKILL.md) for a concise recommendation. Approva
 1. **Frame** (`design`) — is this the right problem, and is it worth doing?
    Output: a problem brief. I decide: invest, explore more, defer, or stop.
 2. **Overview** (`design`) — extend the same design with the proposed experience,
-   mandatory flowchart, scope, ordered slices, key nouns, and unresolved questions.
+   optional diagram, scope, ordered slices, key nouns, and unresolved questions.
    What and why, never how. I approve the scope. The design becomes the
    **parent issue**, without repeating a separate brief and overview.
 3. **Split** (`to-issues`) — each slice becomes a delivery issue a teammate or
    agent can pick up cold. My approval of the split creates the issues as
-   sub-issues of the parent, with "blocked by" links, on the Project.
-4. **Take an issue** (`implementation-plan`, then `implement`) — the agent writes the
-   implementation plan only now, against today's code, and shows how it answers
-   each acceptance criterion. My approval of that plan means build it.
+   sub-issues of the parent. Apply dependency links and Project changes only when authorized.
+4. **[Tackle](../skills/tackle/SKILL.md)** one issue at the appropriate speed. Only Full work requires `implementation-plan` before `implement`.
+5. **[Ship](../skills/ship/SKILL.md)** the verified result within scope and preserve the outcome.
 
-Discuss architecture and dependencies early. Defer code-level planning until a delivery issue is taken or a direct Full build is requested. An unknown
+Discuss architecture and dependencies early. Defer code-level planning until a delivery issue is taken for implementation. An unknown
 that could sink the work becomes a **Research** issue: a time-boxed question
 that ends in a decision and is picked up early.
 
@@ -81,8 +76,7 @@ in five minutes, using this order:
 9. Appendix: evidence
 10. Appendix: original brain spill (private)
 
-**Proposed experience** includes a short walkthrough and a mandatory Mermaid
-flowchart: starting state, actions, visible result, and a consequential failure.
+**Proposed experience** walks through the starting state, actions, visible result and a consequential failure. Add a diagram only if it clarifies the choices.
 Use simple syntax and quoted labels; keep the written walkthrough readable even
 if the diagram fails to render. Other diagrams are optional.
 
@@ -118,28 +112,9 @@ Apply the [writing skill's GitHub issue guidance](../skills/writing/SKILL.md#git
 The issue says what and why, never how. The parent holds the broader design,
 not facts the reader needs to understand this issue.
 
-```markdown
-# <Verb-led title naming the affected thing and outcome>
+Use a specific title and a short paragraph. Explain who is affected, what happens today and what should change. One observable outcome can finish the paragraph. For several, add a **Done when** checklist. Include screenshots, a diagram or exclusions only when they resolve a likely misunderstanding. See the [example](../skills/to-issues/EXAMPLE.md).
 
-Parent: #<n>
-
-## Change
-<Who needs what to change, and where it happens. For a Bug, give actual and expected behavior. For Research, state the question.>
-
-## Why
-<What happens today and what consequence makes this work matter. For Research, name the decision it unblocks.>
-
-## Flowchart
-<Mandatory Mermaid flowchart: this slice's main path and consequential failure>
-
-## Done when
-- [ ] Given <state>, when <action>, then <observable result>
-
-## Out of scope
-<deliberate exclusions, linking related issues instead of copying their scope>
-```
-
-**Done when is the acceptance checklist**, not a second summary. Include
+Include
 observable edge cases, failures, permissions, and accessibility behavior where
 relevant. Generic quality gates (tests, review, merge) belong to the delivery
 contract, not a duplicate checklist. Frameworks, schemas, file changes, and
@@ -175,11 +150,7 @@ commit/PR prefixes, not a second issue classification system.
 
 ### Research issues
 
-Research promises an answer, not a product change. Use the same compact format:
-**Change** names the question, **Why** names the decision it unblocks,
-**Flowchart** shows the bounded investigation and decision path, **Done when**
-requires cited evidence, viable options, a labeled recommendation, and the
-user's decision. **Out of scope** excludes implementation. Agree a timebox;
+Research promises an answer, not a product change. State the question and the decision it unblocks. Finish with cited evidence, options, a recommendation and the user's decision. Exclude implementation. Agree a timebox;
 if it ends without an answer, report the unresolved blocker rather than claiming
 completion. Taking it starts `research`, not a coding plan.
 
@@ -217,15 +188,7 @@ native GitHub issue fields own Type and Assignees, and relationships own depende
   in issue bodies or planning templates. Leave unassigned when nobody is chosen.
 - **Structure** — the parent issue holds the design; slices are its sub-issues;
   dependencies are native "blocked by" links.
-- **No orphan issues** — every delivery or research issue is a native sub-issue
-  of a parent issue, so the parent shows "X of Y done" progress. When creating
-  an issue, attach it to the matching parent with `--parent`; if none fits,
-  create a parent issue first (title is the plain outcome, no prefix; its body is
-  the overview:
-  Situation and goal, Desired experience with flowchart, Release scope, Done when).
-  When touching a Project, find open orphans and propose grouping them under
-  existing or new parent issues. Keep one level: parent issues have sub-issues;
-  sub-issues have none. Call them "parent issues", not epics.
+- **Parent issues** — attach slices of an approved initiative to its parent. Keep one level. An independent fix, task or investigation can stand alone. Never create a parent merely to fill a field.
 - **Backlog** — captured, but not yet agreed, understood, or unblocked.
 - **Ready** — passes INVEST, sized, behavior settled (or a Research question
   bounded), with no unresolved dependency blocking the start.
@@ -242,7 +205,7 @@ Priority is separate from status: important work can still be blocked. Use the
 Project and issue relationships for coordination, not extra planning documents.
 
 ```sh
-gh issue create --title "<title>" --body-file <draft> --parent <parent> --blocked-by <n,...> --project "<project>"
+gh issue create --title "<title>" --body-file <draft> --parent <parent>
 gh project item-list <number> --owner <owner> --format json --query "status:Ready -status:Done"
 gh issue view <n> --json title,body,state,blockedBy,parent,subIssues,projectItems
 ```
@@ -254,8 +217,7 @@ token's `project` scope; when it is missing, ask me to run
 
 ## Keep the board and worktrees current
 
-The agent updates the Project and removes merged worktrees at the points below,
-without waiting to be asked. Status changes are reversible. Closing, deleting, and
+Update authorized Project fields at the points below. Propose shared board updates unless approved. Check worktree eligibility separately. Closing, deleting, and
 archiving stay approval-gated.
 
 | Event | Agent action |
@@ -308,7 +270,7 @@ runs; a card already moved by a built-in workflow stays as it is.
 
 ## Technical planning: apply PSD
 
-A taken delivery issue or a direct Full-speed request needs an approved plan
+A Full-speed change needs an approved plan
 before implementation. Use [implementation-plan](../skills/implementation-plan/SKILL.md) to apply
 [Software Design](software-design.md) before choosing the approach. Quick and
 Small work does not need a plan. My approval means build; a material change
@@ -321,11 +283,11 @@ to the approved approach returns for approval.
 2. Read the issue, comments, and relevant current code. If the promised behavior
    conflicts with the code, or a product decision is missing, bring the exact
    question to me. Never silently rewrite the issue to fit an implementation.
-3. For a delivery issue, write the technical plan with `implementation-plan` only now. Lead with
+3. For Full delivery work, write the technical plan with `implementation-plan` only now. Lead with
    approach, meaningful tradeoffs, and risks; follow with affected modules,
    data/API changes, failures, and tests. Reference each Done when item rather
    than copying the issue narrative. My approval means build.
-4. Build per `implement` at Full speed. Move the card to In review when local
+4. Build per `implement` at the selected speed. Move the card to In review when local
    review is done and the PR is open. The merge sync moves it to Done once the merge
    is verified. A material change to
    the approved approach returns for approval; a changed promise returns to the issue.
@@ -348,15 +310,15 @@ commit message, or code comment; published text must stand on its own.
 |---|---|
 | Invest in a framed problem | Me |
 | Overview scope | Me; direction only |
-| The split, which also creates the issues on the Project | Me |
-| Technical plan for a taken issue or direct Full build | Me; build the approved scope once placement is settled |
+| Split and creation of its issues | Me. Project writes follow tracking authority separately. |
+| Technical plan for Full work | Me; build the approved scope once placement is settled |
 | Walkthrough | Accepts the result only; see `AGENTS.md` **Authority and conflict resolution** |
 | Worktree placement | `AGENTS.md` **Choose the worktree before implementation** |
 | Code review | `AGENTS.md` **Pick the speed before coding** |
 | Deleting tests | Me, or my task-scoped cleanup authorization |
 | Commit | Me (`commit`); `commit-review` only for unattended work |
 | Push or open a PR | Me, for each requested action; a workflow name alone does not approve unrelated actions |
-| Move cards for taken, PR-open, and verified-merged work | Automatic (**Keep the board and worktrees current**) |
+| Board updates and verified summaries | Standing authority for personal projects. Ask for shared projects. |
 | Remove a verified merged worktree and its local branch | Only through checked merge sync. Force and remote deletion require separate explicit permission. |
 | Close, delete, or archive issues; merge; start the next issue | Me, every time |
 

@@ -149,8 +149,7 @@ code and not the conversation.
 
 ## GitHub issues
 
-Write for someone who missed the discussion. The first pass through the title,
-**Change**, and **Why** should answer: what changes, for whom or where, and why
+Write for someone who missed the discussion. The title and opening paragraph should answer: what changes, for whom or where, and why
 it matters. Keep the broader design in the parent; the issue must make sense
 without opening it, reading comments, or looking at the code.
 
@@ -160,10 +159,7 @@ without opening it, reading comments, or looking at the code.
   state the question to answer and what decision the answer will inform.
 - **Why:** Give the current situation and its concrete consequence. Do not
   repeat the requested change or invent an impact you have not established.
-- **Flowchart and Done when:** Show the path and consequential failure using
-  the same terms as the prose. Make each checkbox independently checkable:
-  name the starting state, the action, and the result the reviewer can observe.
-  The written issue must still make sense if the diagram does not render.
+- **Finish with an observable outcome.** One sentence is enough for a single result. For several results, use a short checklist. Add a diagram only when it explains a branching path faster than prose. Don't turn these writing prompts into required headings.
 - **Out of scope:** Name only likely misunderstandings about the boundary.
   Use links for related work, not in place of explaining this issue.
 
