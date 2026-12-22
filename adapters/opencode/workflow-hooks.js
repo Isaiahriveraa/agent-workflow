@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-const { cleanupDenial, evaluate } = createRequire(import.meta.url)('../../hooks/workflow-policy.cjs');
+const { bashDenial, evaluate } = createRequire(import.meta.url)('../../hooks/workflow-policy.cjs');
 
 export const WorkflowHooks = async ({ client, directory }) => {
   const sessions = new Map();
@@ -13,7 +13,7 @@ export const WorkflowHooks = async ({ client, directory }) => {
       if (['session.idle', 'session.deleted'].includes(event.type)) sessions.delete(event.properties.sessionID ?? event.properties.info?.id);
     },
     'tool.execute.before': async ({ tool, sessionID }, { args }) => {
-      const denial = tool === 'bash' && cleanupDenial(args.command);
+      const denial = tool === 'bash' && bashDenial(args.command);
       if (denial) throw new Error(denial);
       const reminders = evaluate({ phase: 'before', command: tool === 'bash' ? args.command : undefined, path: pathOf(tool, args) }, state(sessionID));
       for (const message of reminders) {

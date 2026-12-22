@@ -24,6 +24,30 @@ test('before-command adapters block raw deletion rather than just displaying rem
   }
 });
 
+test('Pi and OpenCode deny direct issue publishing with the same feedback as Claude Code', async () => {
+  const { default: register } = await import('../adapters/pi/workflow-hooks.ts');
+  const { WorkflowHooks } = await import('../adapters/opencode/workflow-hooks.js');
+  const events = {};
+  register({ on: (name, handler) => { events[name] = handler; }, sendMessage() {} });
+  const hooks = await WorkflowHooks({ client: { tui: { showToast: async () => {} } } });
+  const pi = command => events.tool_call({ toolName: 'bash', input: { command } }, { hasUI: false });
+  const open = command => hooks['tool.execute.before']({ tool: 'bash' }, { args: { command } });
+  for (const command of ['gh issue create --title Test --body draft', 'gh issue edit 53 --body-file draft.md']) {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('../adapters/claude-code/workflow-hooks.cjs', import.meta.url))], {
+      input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8',
+    });
+    const denial = JSON.parse(result.stdout).hookSpecificOutput;
+    assert.equal(denial.permissionDecision, 'deny');
+    assert.match(denial.permissionDecisionReason, /publish-issue\.cjs/);
+    assert.deepEqual(pi(command), { block: true, reason: denial.permissionDecisionReason });
+    await assert.rejects(open(command), { message: denial.permissionDecisionReason });
+  }
+  for (const command of ['gh issue view 53', 'gh issue edit 53 --add-label bug']) {
+    assert.equal(pi(command), undefined);
+    await open(command);
+  }
+});
+
 const { evaluate } = policy;
 
 test('warns before consequential commands without treating git status as consequential', () => {

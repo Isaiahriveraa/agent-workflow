@@ -1,5 +1,5 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-import { cleanupDenial, evaluate } from '../../hooks/workflow-policy.cjs';
+import { bashDenial, evaluate } from '../../hooks/workflow-policy.cjs';
 
 export default function (pi: ExtensionAPI) {
   let state = {};
@@ -7,7 +7,7 @@ export default function (pi: ExtensionAPI) {
   pi.on('tool_call', (event, ctx) => {
     const { toolName, input } = event;
     if (toolName === 'bash') {
-      const reason = cleanupDenial(input.command);
+      const reason = bashDenial(input.command);
       if (reason) return { block: true, reason };
     }
     const reminders = evaluate({

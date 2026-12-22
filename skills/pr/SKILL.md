@@ -134,7 +134,7 @@ The final report gives the PR URL(s), the strategy used, and the reviewer's verd
 
 ## PR template
 
-Use the same body for preview and publication. Always include **Summary** and **Testing**. Omit unused sections, placeholders, file lists and repeated details. Follow the issue-link rule above.
+Read and apply the writing skill, then render the section template with `node ~/.agents/scripts/github-draft.cjs template pr`. Use the same body for preview and publication. Use the GitHub title field instead of repeating it as an H1. Always include `## Summary`, `## Changes`, and `## Verification`; use `###` for subsections only when they help a reviewer scan the PR. Omit unused sections, placeholders, file lists and repeated details. Follow the issue-link rule above. Before showing the preview or publishing, run `node ~/.agents/scripts/github-draft.cjs check pr '<title>' <body-file>` on the exact draft. Fix reported problems before proceeding; a pass does not authorize publication.
 
 ```markdown
 > **Stack context**
@@ -152,7 +152,7 @@ Use the same body for preview and publication. Always include **Summary** and **
 
 <Captioned screenshots or a short video showing the difference.>
 
-## Testing
+## Verification
 
 - <What you checked and what happened.>
 
@@ -168,8 +168,8 @@ Refs #<issue>
 ```
 
 - **Stack context:** Only for stacked PRs. Describe the dependency, never the position, total, or a hand-maintained PR chain. Example: “Uses inventory reservations to reject orders that exceed available stock before checkout takes payment.”
-- **Visuals:** Use screenshots for static changes or video for interactions, motion and multi-step flows. Label before and after when comparison helps. Use only shareable, non-sensitive evidence. If unavailable, omit the section and note any verification gap in Testing.
-- **Testing:** Distinguish observed results from pending checks. If nothing ran, say why. Never infer a pass from a test name.
+- **Visuals:** Use screenshots for static changes or video for interactions, motion and multi-step flows. Label before and after when comparison helps. Use only shareable, non-sensitive evidence. If unavailable, omit the section and note any verification gap in Verification.
+- **Verification:** Distinguish observed results from pending checks. If nothing ran, say why. Never infer a pass from a test name.
 
 
 ---

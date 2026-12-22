@@ -2,12 +2,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { cleanupDenial, evaluate } = require('../../hooks/workflow-policy.cjs');
+const { bashDenial, evaluate } = require('../../hooks/workflow-policy.cjs');
 
 function handle(input) {
   const event = input.hook_event_name;
   if (event === 'PreToolUse' && input.tool_name === 'Bash') {
-    const reason = cleanupDenial(input.tool_input?.command);
+    const reason = bashDenial(input.tool_input?.command);
     if (reason) {
       process.stdout.write(JSON.stringify({ hookSpecificOutput: {
         hookEventName: event, permissionDecision: 'deny', permissionDecisionReason: reason,

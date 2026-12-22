@@ -36,5 +36,26 @@ function evaluate(event, state) {
   return reminders;
 }
 
-const { cleanupDenial } = require('./guard-destructive-bash.cjs');
-module.exports = { evaluate, cleanupDenial };
+const { cleanupDenial, decide } = require('./guard-destructive-bash.cjs');
+
+// Reuse the Bash guard's command parsing. This is a workflow rail, not a shell sandbox.
+const issuePublishingRules = [{
+  name: 'direct issue publication',
+  test(words) {
+    let start = 0;
+    while (/^(?:env$|command$|[\w]+=[\s\S]*)/.test(words[start] ?? '')) start++;
+    const [bin, noun, action, ...args] = words.slice(start);
+    return bin?.split('/').pop() === 'gh' && noun === 'issue' && (action === 'create' ||
+      (action === 'edit' && args.some(arg => /^(?:--(?:title|body(?:-file)?)(?:=|$)|-[tFb])/.test(arg))));
+  },
+}];
+
+function bashDenial(command) {
+  const cleanup = cleanupDenial(command);
+  if (cleanup) return cleanup;
+  if (decide({ tool_name: 'Bash', tool_input: { command } }, issuePublishingRules)) {
+    return 'Direct GitHub issue publication is blocked. Read ~/.agents/skills/issues/SKILL.md and ~/.agents/skills/writing/SKILL.md, then preview with node ~/.agents/scripts/publish-issue.cjs <owner/repo> <new|issue-number> <title> <body-file|->. Add --publish before the repo only when authorized.';
+  }
+}
+
+module.exports = { evaluate, bashDenial };
