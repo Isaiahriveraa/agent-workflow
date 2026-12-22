@@ -5,12 +5,30 @@ description: "Use when writing docs, plans, substantial reports, published messa
 
 # Writing
 
-> Say the thing. Then stop.
+> Make it easy to understand. Say as much as necessary, as little as possible.
 
 For text under the user's account, follow [the user's voice](../../references/communication.md#writing-in-the-users-voice).
 
-The reader has a task and a short attention span. Plain English is not shallow
-thinking; it is thinking the reader can check.
+## Reduce cognitive load
+
+Use the **Goldilocks principle**: give readers enough context to understand,
+decide, or act without guessing or digging for the point. Match the detail to
+what they already know. Keep a condition, risk, or uncertainty even if it takes
+an extra sentence.
+
+- **Too little:** "Upload failed."
+- **Too much:** "The upload could not be completed because the selected file
+  exceeds the application's maximum allowable file size of 10 MB."
+- **Just enough:** "Your file is 14 MB. Choose a file that's 10 MB or smaller."
+
+Reduce the work readers have to do:
+
+- **Information hierarchy:** Lead with what matters most to the reader's task.
+- **Progressive disclosure:** Explain unfamiliar terms when they first matter.
+  Save optional background for later.
+- **Chunking:** Group related steps. Put each warning beside the step it affects.
+- **Recognition over recall:** Repeat the value or label where readers need it.
+  Say "10 MB or smaller", not "within the limit".
 
 ## Shape of an answer
 
@@ -177,6 +195,8 @@ as what you did.
 
 Delete the first sentence if it announces what you are about to do, the last if
 it asks whether anything else is wanted, and every "by the way", empty hedge and
-idiom. Then check: does the answer lead with what the reader needs to know?
-Does it preserve meaning and uncertainty? If the reader needs to act, is the
-next step clear?
+idiom. Then check:
+
+- Can the reader spot the main point and any next step?
+- What would they have to guess, remember, or hunt for?
+- Does the draft preserve meaning and uncertainty?
