@@ -29,6 +29,8 @@ Explicit requests override defaults only within scope. Respect stricter platform
 
 Read local instructions before edits or executing project code. Use available tools. Skip delivery ceremony for explanations, standalone research and non-code schoolwork. Load no general index at startup.
 
+At startup, resolve the session's actual starting directory, not this instruction file's location. If it is the `~/.agents` checkout or a subdirectory of that exact checkout, read `~/.agents/.icm/AGENTS.md` if it exists. Otherwise, or if the starting directory is unknown, skip the local catalog.
+
 | Task | Route |
 | --- | --- |
 | Locate code or assess impact | [Navigation](references/navigation.md). Verify the owner in source. |
