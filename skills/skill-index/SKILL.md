@@ -64,6 +64,7 @@ Routing grants no permission to edit, delegate, or publish. Follow [approval bou
 - Learn from a repeated mistake → `/skill:retro`. Request a three-line answer → `wait-what`.
 - Stop an active mode or workflow → `/skill:cancel`.
 - Lay out a plan or design on an interactive board → `/skill:jnk-whiteboard`.
+- Control Rex sessions, tabs or panes → `/skill:rex`.
 - Control Herdr on request → `/skill:herdr`. For its tab board use the [board helper](../../herdr/scripts/board.mjs).
 - Organize Jira work in Codex only → `jira-tpm` under `~/.codex/skills`.
 
