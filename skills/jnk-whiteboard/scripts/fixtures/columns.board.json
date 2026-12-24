@@ -1,0 +1,29 @@
+{
+  "id": "storefront-options",
+  "title": "Pick a storefront strategy",
+  "shape": "columns",
+  "rev": 1,
+  "nodes": [
+    { "id": "col-a", "kind": "column", "order": 1, "title": "Option A · One shop", "subtitle": "One lease, one team", "tone": "option" },
+    { "id": "col-b", "kind": "column", "order": 2, "title": "Option B · Shop plus stalls", "subtitle": "A hub with weekend pop-ups", "tone": "pro" },
+    { "id": "col-c", "kind": "column", "order": 3, "title": "Option C · Stalls only", "subtitle": "No lease, no fixed home", "tone": "con" },
+
+    { "id": "a1", "kind": "card", "parent": "col-a", "title": "Lowest operating cost", "body": "One rent, one rota, one stock room.\n- Predictable fixed costs at £2,400 a month.\n- One manager owns the whole site." },
+    { "id": "a2", "kind": "card", "parent": "col-a", "title": "One bet on one street", "body": "Every sale depends on foot traffic at a single address.\n- A quiet month hits all revenue at once.\n- Leaving early means paying the lease out." },
+    { "id": "a3", "kind": "note", "parent": "col-a", "color": "butter", "text": "Ask the landlord for a six-month break clause." },
+
+    { "id": "b1", "kind": "card", "parent": "col-b", "title": "Two income streams", "body": "The shop pays the rent; stalls reach new streets.\n- Hot drinks sell on Saturday markets.\n- A delivery window covers weekday mornings." },
+    { "id": "b2", "kind": "card", "parent": "col-b", "title": "More to run", "body": "Two rosters and two stock counts.\n- Needs a stall lead before the first weekend.\n- Van hire adds £180 per weekend." },
+    { "id": "b3", "kind": "note", "parent": "col-b", "color": "mint", "check": false, "text": "Write the stall weekend checklist first." },
+
+    { "id": "c1", "kind": "card", "parent": "col-c", "title": "Start for under £2,000", "body": "A cart, a pitch licence and some signage.\n- No lease and no fit-out.\n- Test three markets in four weekends." },
+    { "id": "c2", "kind": "card", "parent": "col-c", "title": "Weather and permits decide the day", "body": "Revenue moves with rain and pitch availability.\n- Two rained-off Saturdays cut a month's income.\n- Each council has its own licence form." },
+    { "id": "c3", "kind": "note", "parent": "col-c", "color": "peach", "text": "Price the rainy-day cover and an awning." }
+  ],
+  "edges": [],
+  "proposals": [
+    { "id": "p1", "kind": "action", "title": "Ask three landlords for a break clause", "detail": "Adds a note under Option A.", "targets": ["col-a"], "payload": { "text": "Ask three landlords for a six-month break clause.", "parent": "col-a", "color": "butter" } }
+  ],
+  "messages": [],
+  "brief": { "notes": ["All prices exclude VAT and assume a six-day week."] }
+}

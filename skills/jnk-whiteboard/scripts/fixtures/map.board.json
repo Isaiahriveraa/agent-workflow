@@ -1,0 +1,36 @@
+{
+  "id": "order-system-map",
+  "title": "Order system, current shape",
+  "shape": "map",
+  "rev": 1,
+  "nodes": [
+    { "id": "f-client", "kind": "frame", "order": 1, "title": "Customer side" },
+    { "id": "f-core", "kind": "frame", "order": 2, "title": "Order service" },
+    { "id": "f-billing", "kind": "frame", "order": 3, "title": "Billing" },
+
+    { "id": "web", "kind": "node", "parent": "f-client", "order": 1, "icon": "box", "color": "sky", "title": "Web checkout", "subtitle": "Next.js storefront" },
+    { "id": "mobile", "kind": "node", "parent": "f-client", "order": 2, "icon": "box", "color": "sky", "title": "Mobile app", "subtitle": "iOS and Android" },
+    { "id": "support", "kind": "note", "parent": "f-client", "order": 3, "color": "butter", "text": "Support edits orders by hand in the admin." },
+
+    { "id": "api", "kind": "node", "parent": "f-core", "order": 1, "icon": "route", "color": "mint", "title": "Orders API", "subtitle": "REST, validates a cart" },
+    { "id": "queue", "kind": "node", "parent": "f-core", "order": 2, "icon": "list", "color": "butter", "title": "Order queue", "subtitle": "SQS, retries 3 times" },
+    { "id": "worker", "kind": "node", "parent": "f-core", "order": 3, "icon": "wrench", "color": "peach", "title": "Fulfilment worker", "subtitle": "Packs and books courier" },
+
+    { "id": "billing", "kind": "node", "parent": "f-billing", "order": 1, "icon": "coin", "color": "lilac", "title": "Billing service", "subtitle": "Stripe charges" },
+    { "id": "ledger", "kind": "node", "parent": "f-billing", "order": 2, "icon": "doc", "color": "paper", "title": "Ledger", "subtitle": "Postgres, one row per charge" },
+    { "id": "risk", "kind": "card", "parent": "f-billing", "order": 3, "stamp": "RISK", "icon": "alert", "title": "A retry can charge twice", "body": "The worker retries the whole job, and billing creates a new charge key each time.\n- Move the idempotency key onto the order id.\n- Add one test for a duplicate delivery.", "sources": [{ "label": "billing/charge.ts:88" }] }
+  ],
+  "edges": [
+    { "id": "e1", "from": "web", "to": "api", "kind": "arrow", "label": "POST /orders" },
+    { "id": "e2", "from": "mobile", "to": "api", "kind": "arrow", "label": "POST /orders" },
+    { "id": "e3", "from": "api", "to": "queue", "kind": "arrow", "label": "order.created" },
+    { "id": "e4", "from": "queue", "to": "worker", "kind": "arrow", "label": "order id" },
+    { "id": "e5", "from": "worker", "to": "billing", "kind": "dotted", "label": "charge key (new)" },
+    { "id": "e6", "from": "billing", "to": "ledger", "kind": "arrow", "label": "charge row" }
+  ],
+  "proposals": [
+    { "id": "p1", "kind": "rename", "title": "Name the retry rule", "detail": "Write the rule into the queue node.", "targets": ["queue"], "payload": { "title": "Order queue" } }
+  ],
+  "messages": [],
+  "brief": { "notes": ["Drawn from the code at billing/charge.ts and worker/fulfil.ts."] }
+}

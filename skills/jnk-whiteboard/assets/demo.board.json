@@ -1,0 +1,343 @@
+{
+  "id": "coffee-cart-launch",
+  "title": "Saturday coffee cart, five-week launch",
+  "shape": "route",
+  "rev": 1,
+  "nodes": [
+    {
+      "id": "s-permit",
+      "kind": "stage",
+      "order": 1,
+      "title": "Lock the permit",
+      "icon": "shield",
+      "color": "sky",
+      "status": "done"
+    },
+    {
+      "id": "s-budget",
+      "kind": "stage",
+      "order": 2,
+      "title": "Budget the start-up",
+      "icon": "coin",
+      "color": "butter",
+      "status": "done"
+    },
+    {
+      "id": "s-menu",
+      "kind": "stage",
+      "order": 3,
+      "title": "Build the menu",
+      "icon": "cup",
+      "color": "peach",
+      "status": "done"
+    },
+    {
+      "id": "s-prices",
+      "kind": "stage",
+      "order": 4,
+      "title": "Set the prices",
+      "icon": "chart",
+      "color": "mint",
+      "status": "active"
+    },
+    {
+      "id": "s-practice",
+      "kind": "stage",
+      "order": 5,
+      "title": "Practice service",
+      "icon": "clock",
+      "color": "lilac",
+      "status": "todo"
+    },
+    {
+      "id": "s-open",
+      "kind": "stage",
+      "order": 6,
+      "title": "Open Saturday",
+      "icon": "flag",
+      "color": "rose",
+      "status": "todo"
+    },
+    {
+      "id": "n-market",
+      "kind": "note",
+      "parent": "s-permit",
+      "side": "above",
+      "order": 1,
+      "color": "peach",
+      "text": "Ask market manager about stall rules and the pitch fee."
+    },
+    {
+      "id": "n-licence",
+      "kind": "note",
+      "parent": "s-permit",
+      "side": "above",
+      "order": 2,
+      "color": "peach",
+      "check": false,
+      "text": "Check stall licence and food hygiene rules."
+    },
+    {
+      "id": "card-council",
+      "kind": "card",
+      "parent": "s-permit",
+      "order": 3,
+      "stamp": "DELIVERED",
+      "icon": "doc",
+      "title": "Council pitch licence plus free FSA food registration",
+      "body": "Two separate permissions: a temporary street-trading pitch licence and food business registration.\n- Pitch licence: apply to the market office at least 10 working days before the first stall.\n- Food registration: free with the council, register 28 days before trading.\n- Keep both letters in the stall folder for inspection.",
+      "sources": [
+        {
+          "label": "richmond.gov.uk",
+          "url": "https://www.richmond.gov.uk/"
+        },
+        {
+          "label": "gov.uk food registration",
+          "url": "https://www.gov.uk/food-business-registration"
+        }
+      ],
+      "owner": "Maya"
+    },
+    {
+      "id": "n-budget",
+      "kind": "note",
+      "parent": "s-budget",
+      "order": 1,
+      "color": "butter",
+      "check": false,
+      "text": "Set start-up budget and hold \u00a3400 back for stock."
+    },
+    {
+      "id": "n-kit",
+      "kind": "note",
+      "parent": "s-budget",
+      "order": 2,
+      "color": "butter",
+      "text": "Price cart, grinder, water and wash-up kit."
+    },
+    {
+      "id": "n-pay",
+      "kind": "note",
+      "parent": "s-budget",
+      "order": 3,
+      "color": "butter",
+      "text": "Choose card reader, tap and cash float."
+    },
+    {
+      "id": "n-supplier",
+      "kind": "note",
+      "parent": "s-menu",
+      "side": "above",
+      "order": 1,
+      "color": "butter",
+      "text": "Pick a bean supplier and test three espressos."
+    },
+    {
+      "id": "n-menu",
+      "kind": "note",
+      "parent": "s-menu",
+      "side": "above",
+      "order": 2,
+      "color": "butter",
+      "text": "Keep it small: espresso, filter, one milk."
+    },
+    {
+      "id": "n-compare",
+      "kind": "note",
+      "parent": "s-prices",
+      "order": 1,
+      "color": "butter",
+      "text": "Compare nearby caf\u00e9 prices and margin."
+    },
+    {
+      "id": "card-price",
+      "kind": "card",
+      "parent": "s-prices",
+      "order": 2,
+      "stamp": "DELIVERED",
+      "icon": "chart",
+      "title": "Price at \u00a33.30\u2013\u00a33.40, hold 78% margin",
+      "body": "Benchmarks: Greggs latte \u00a32.25, Costa \u00a33.90 small / \u00a34.10 medium, Pret \u00a33.60.\n- Your cost per 12oz latte: beans \u00a30.36 + milk \u00a30.18 + cup \u00a30.15 = \u00a30.69.\n- At \u00a33.30 a 12oz latte returns about \u00a32.61 gross profit.\n- Hold a 78% gross margin and round prices to 10p.",
+      "sources": [
+        {
+          "label": "Greggs price list",
+          "url": "https://www.greggs.co.uk/"
+        },
+        {
+          "label": "Costa menu",
+          "url": "https://www.costa.co.uk/"
+        }
+      ],
+      "owner": "Priya"
+    },
+    {
+      "id": "n-signage",
+      "kind": "note",
+      "parent": "s-practice",
+      "side": "above",
+      "order": 1,
+      "color": "peach",
+      "text": "Draft signage and price board."
+    },
+    {
+      "id": "n-rush",
+      "kind": "note",
+      "parent": "s-practice",
+      "side": "above",
+      "order": 2,
+      "color": "butter",
+      "text": "Time a dry run of the morning rush."
+    },
+    {
+      "id": "card-signs",
+      "kind": "card",
+      "parent": "s-practice",
+      "side": "above",
+      "order": 3,
+      "stamp": "DELIVERED",
+      "icon": "flag",
+      "title": "Price board plus five stall signs drafted",
+      "body": "Price board (A2, eye level, customer side) with: espresso \u00a32.20, Americano \u00a32.60, flat white \u00a33.30, latte \u00a33.40, mocha \u00a33.60, pot of tea \u00a32.20.\n- Menu card, allergen card and card-payment sign included.\n- Print at the market copy shop 48 hours before opening.",
+      "sources": [
+        {
+          "label": "copy shop quote",
+          "url": "https://example.com/copy-shop"
+        }
+      ],
+      "owner": "Maya"
+    },
+    {
+      "id": "n-loadin",
+      "kind": "note",
+      "parent": "s-open",
+      "order": 1,
+      "color": "butter",
+      "check": false,
+      "text": "Load-in plan: cups, milk, water, power, float."
+    },
+    {
+      "id": "n-weather",
+      "kind": "note",
+      "parent": "s-open",
+      "order": 2,
+      "color": "butter",
+      "check": false,
+      "text": "Check weather and pack shade cover."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-price-feed",
+      "from": "n-compare",
+      "to": "card-price",
+      "kind": "arrow",
+      "label": "Feeds the price"
+    }
+  ],
+  "proposals": [
+    {
+      "id": "p1",
+      "kind": "group",
+      "title": "Permit and licence paperwork",
+      "detail": "These two notes belong to the same piece of work.",
+      "targets": [
+        "n-market",
+        "n-licence"
+      ]
+    },
+    {
+      "id": "p2",
+      "kind": "owner",
+      "title": "Give the load-in plan to Priya",
+      "detail": "Sets the owner on this note.",
+      "targets": [
+        "n-loadin"
+      ],
+      "payload": {
+        "owner": "Priya"
+      }
+    },
+    {
+      "id": "p3",
+      "kind": "action",
+      "title": "Call the council licensing line on Monday",
+      "detail": "Adds a checklist note under Lock the permit.",
+      "targets": [
+        "s-permit"
+      ],
+      "payload": {
+        "text": "Call the council licensing line on Monday",
+        "color": "mint",
+        "parent": "s-permit"
+      }
+    },
+    {
+      "id": "p4",
+      "kind": "rename",
+      "title": "Price the menu",
+      "detail": "Shortens the stage label.",
+      "targets": [
+        "s-prices"
+      ],
+      "payload": {
+        "title": "Price the menu"
+      }
+    },
+    {
+      "id": "p5",
+      "kind": "link",
+      "title": "Prices feed the board",
+      "detail": "Connect the pricing card to the printed price board.",
+      "targets": [
+        "card-price",
+        "card-signs"
+      ],
+      "payload": {
+        "label": "Prices feed the board"
+      }
+    },
+    {
+      "id": "p6",
+      "kind": "add",
+      "title": "Add a card-reader test",
+      "detail": "A note to test the card reader on the market Wi-Fi.",
+      "targets": [],
+      "payload": {
+        "node": {
+          "id": "n-reader",
+          "kind": "note",
+          "parent": "s-practice",
+          "color": "mint",
+          "check": false,
+          "text": "Test the card reader on the market Wi-Fi."
+        }
+      }
+    },
+    {
+      "id": "p7",
+      "kind": "question",
+      "title": "What if the supplier price changes?",
+      "detail": "An open question anchored to the bean-cost connection.",
+      "targets": [
+        "n-supplier"
+      ],
+      "edge": "e-price-feed",
+      "payload": {
+        "text": "What if the supplier price changes mid-month?",
+        "parent": "card-price"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "role": "agent",
+      "text": "Laid out the launch as a route: six stages, with notes and delivered cards beside each. Review the seven suggestions or move things around, then press \u2318\u21b5 (or the Hand back button) to hand the board back."
+    }
+  ],
+  "brief": {
+    "notes": [
+      "Budget assumes \u00a31,200 start-up cash and no paid staff."
+    ]
+  }
+}

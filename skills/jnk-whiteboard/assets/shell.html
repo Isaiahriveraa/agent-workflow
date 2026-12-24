@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en" data-source-rev="__SOURCE_REV__" data-live="__LIVE__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>__TITLE__</title>
+<style>/*__STYLE__*/</style>
+</head>
+<body data-shape="__SHAPE__">
+<div id="app" data-board="__ID__">
+
+  <div id="canvas" class="canvas" tabindex="0" role="application" aria-label="Whiteboard canvas: __TITLE__">
+    <div id="world" class="world">
+      <svg id="edges" class="edges" aria-hidden="true"></svg>
+      <div id="nodes" class="nodes"></div>
+      <div id="diff-layer" class="diff-layer"></div>
+      <div id="group-preview-layer" class="group-preview-layer"></div>
+    </div>
+  </div>
+
+  <header class="topbar" aria-label="Board controls">
+    <div class="topbar-group topbar-left">
+      <button class="icon-btn" id="menu-btn" type="button" aria-label="Board menu" title="Board menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+      </button>
+      <input id="board-title" class="board-title" aria-label="Board title" value="__TITLE__" spellcheck="false" autocomplete="off">
+      <span id="save-state" class="save-state offline" title="Connection status">Offline — copy summary</span>
+    </div>
+    <div class="topbar-group topbar-mid">
+      <button class="pill" id="undo-btn" type="button" title="Undo (⌘Z)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-1" transform="translate(0 -4)"/></svg>
+        <span>Undo</span>
+      </button>
+      <button class="pill" id="redo-btn" type="button" title="Redo (⇧⌘Z)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12h1" transform="translate(0 -4)"/></svg>
+        <span>Redo</span>
+      </button>
+      <div id="lens-switch" class="lens-switch" role="group" aria-label="Board lens">
+        <button type="button" class="lens-btn on" data-lens="build" aria-pressed="true" title="Clean cards, locked invariants and live previews">Build</button>
+        <button type="button" class="lens-btn" data-lens="flow" aria-pressed="false" title="Emphasise arrows, labels and dependencies">Flow</button>
+        <button type="button" class="lens-btn" data-lens="risks" aria-pressed="false" title="Show open questions, concerns and unreviewed suggestions">Risks</button>
+      </div>
+    </div>
+    <div class="topbar-group topbar-right">
+      <button class="pill pill-quiet" id="view-toggle" type="button" hidden title="View only. Click to edit this board.">View only</button>
+      <button class="pill pill-suggest" id="suggest-btn" type="button" title="Suggestions from the agent (P)" hidden>Suggestions <span id="suggest-count" class="count">0</span></button>
+      <button class="pill pill-quiet" id="handback-btn" type="button" title="Review what changed, then build this into the agent's next reply (⌘↵)">Build this</button>
+    </div>
+  </header>
+
+  <div id="empty-state" class="empty-state" hidden aria-label="Start a board">
+    <h2>What do you want to work through?</h2>
+    <p class="empty-sub">Pick a starting point. You can change anything afterwards.</p>
+    <div class="starter-chips">
+      <button type="button" class="starter-chip" data-starter="brainstorm">
+        <strong>Brainstorm an idea</strong>
+        <span>Loose sticky notes to think out loud.</span>
+      </button>
+      <button type="button" class="starter-chip" data-starter="flow">
+        <strong>Design a feature or flow</strong>
+        <span>A left-to-right path with stages.</span>
+      </button>
+      <button type="button" class="starter-chip" data-starter="map">
+        <strong>Map something I already have</strong>
+        <span>Ask the agent to lay out a system or doc.</span>
+      </button>
+    </div>
+  </div>
+
+  <nav class="toolrail" aria-label="Tools">
+    <button class="tool" data-tool="select" type="button" aria-label="Select (V)" title="Select and move (V)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l12 7-5.2 1.6L10 18z"/></svg>
+    </button>
+    <button class="tool" data-tool="hand" type="button" aria-label="Pan the board (H)" title="Pan the board (H, or hold Space)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V7a1.5 1.5 0 0 1 3 0v6"/><path d="M17 11.5V9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L5 15.2a1.6 1.6 0 0 1 2.4-2.1L8 14"/></svg>
+    </button>
+    <span class="tool-sep" aria-hidden="true"></span>
+    <button class="tool" data-tool="note" type="button" aria-label="Sticky note (N)" title="Sticky note (N)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v9l-5 5H5z"/><path d="M14 19v-5h5"/></svg>
+    </button>
+    <button class="tool" data-tool="card" type="button" aria-label="Card (C)" title="Card with body and sources (C)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 10h8M8 13.5h5"/></svg>
+    </button>
+    <button class="tool" data-tool="text" type="button" aria-label="Text (T)" title="Text (T)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v13M9 19h6"/></svg>
+    </button>
+    <button class="tool" data-tool="stage" type="button" aria-label="Route stage (S)" title="Route stage (S)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.2 4L17 12H6"/></svg>
+    </button>
+    <span class="tool-sep" aria-hidden="true"></span>
+    <button class="tool" data-tool="connect" type="button" aria-label="Connect two items (A)" title="Connect two items (A)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5"/><path d="M13 5h6v6"/></svg>
+    </button>
+    <button class="tool" data-tool="frame" type="button" aria-label="Frame (F)" title="Draw a frame (F) — or group the selection with ⌘G">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>
+    </button>
+  </nav>
+
+  <div id="selection-bar" class="selection-bar" hidden>
+    <button type="button" data-sel="ask" title="Ask the agent about this selection (/)">Ask</button>
+    <button type="button" data-sel="edit" title="Open the editor (Enter)">Edit</button>
+    <button type="button" data-sel="group" title="Group into a frame (⌘G)">Group</button>
+    <button type="button" data-sel="lock" title="Lock or unlock the selection (L)">Lock</button>
+    <button type="button" data-sel="done" title="Toggle done (X)">Done</button>
+    <button type="button" data-sel="duplicate" title="Duplicate (⌘D)">Duplicate</button>
+    <button type="button" data-sel="delete" class="danger" title="Delete (Backspace)">Delete</button>
+  </div>
+
+  <div id="agent-note" class="agent-note" hidden>
+    <button type="button" id="agent-note-open" class="agent-note-main">
+      <span class="agent-chip">Agent</span>
+      <span id="agent-note-text" class="agent-note-text"></span>
+    </button>
+    <button type="button" id="agent-note-close" class="agent-note-close" aria-label="Dismiss agent note" title="Dismiss">×</button>
+  </div>
+
+  <div class="composer" role="group" aria-label="Message the agent">
+    <div id="composer-quick" class="composer-quick" aria-label="Quick actions for the selection" hidden></div>
+    <div id="composer-about" class="composer-about" hidden></div>
+    <div class="composer-row">
+      <textarea id="composer-input" rows="1" placeholder="Tell the agent what to change, or select something and ask about it" aria-label="Message the agent" spellcheck="true"></textarea>
+      <button id="composer-send" class="send-btn" type="button" aria-label="Send to the agent" title="Send (Enter)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+      </button>
+    </div>
+    <div class="composer-row composer-foot">
+      <div class="shape-chips" role="radiogroup" aria-label="Layout to ask the agent for in the next reply">
+        <span class="chip-label" id="shape-label">Next reply layout</span>
+        <button type="button" class="chip on" data-shape="" role="radio" aria-checked="true" title="Let the agent choose the layout">Any shape</button>
+        <button type="button" class="chip" data-shape="route" role="radio" aria-checked="false" title="Ask the agent to lay the board out as a route">Route</button>
+        <button type="button" class="chip" data-shape="columns" role="radio" aria-checked="false" title="Ask the agent to lay the board out as columns">Columns</button>
+        <button type="button" class="chip" data-shape="map" role="radio" aria-checked="false" title="Ask the agent to lay the board out as a map">Map</button>
+      </div>
+      <span class="composer-hint" id="composer-hint">Enter adds a message · ⌘↵ Build this · text here becomes a cover note</span>
+    </div>
+  </div>
+
+  <div class="zoombar" aria-label="Zoom">
+    <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+    <button type="button" id="zoom-pct" title="Reset to 100% (0)">100%</button>
+    <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+    <button type="button" id="fit-btn" aria-label="Fit board to screen" title="Fit board to screen (1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      <span class="fit-label">Fit</span>
+    </button>
+  </div>
+
+  <aside id="drawer" class="drawer" hidden aria-label="Side panel">
+    <header class="drawer-head">
+      <h2 id="drawer-title"></h2>
+      <button type="button" id="drawer-close" class="icon-btn" aria-label="Close panel" title="Close (Esc)">×</button>
+    </header>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <div id="menu" class="menu" hidden role="menu" aria-label="Board menu">
+    <button type="button" role="menuitem" data-act="history">Version history <kbd>⇧H</kbd></button>
+    <button type="button" role="menuitem" data-act="diff">Diff on canvas</button>
+    <button type="button" role="menuitem" data-act="walkthrough">Walkthrough <kbd>W</kbd></button>
+    <button type="button" role="menuitem" data-act="brief">Brief</button>
+    <span class="menu-sep"></span>
+    <button type="button" role="menuitem" data-act="theme">Toggle light and dark <kbd>⇧D</kbd></button>
+    <button type="button" role="menuitem" data-act="shortcuts">Keyboard shortcuts <kbd>?</kbd></button>
+    <button type="button" role="menuitem" data-act="export">Download board</button>
+    <span class="menu-sep"></span>
+    <button type="button" role="menuitem" data-act="reset" class="danger">Reset to the agent's version</button>
+    <p class="menu-note">Changes sync while connected, or travel with Build this (⌘↵).</p>
+  </div>
+
+  <div id="group-bar" class="group-bar" hidden role="status">
+    <span id="group-bar-text" class="group-bar-text"></span>
+    <button type="button" class="btn primary" data-group-act="apply">Apply</button>
+    <button type="button" class="btn" data-group-act="discard">Discard</button>
+  </div>
+
+  <div id="quick-create" class="quick-create" hidden role="menu" aria-label="Create from connection"></div>
+  <div id="pin-popover" class="pin-popover" hidden>
+    <label class="field-label" for="pin-text">Question on this preview</label>
+    <textarea id="pin-text" rows="2" placeholder="What should change here?"></textarea>
+    <div class="btn-row">
+      <button type="button" class="btn primary" id="pin-add">Add question</button>
+      <button type="button" class="btn" id="pin-cancel">Cancel</button>
+    </div>
+  </div>
+  <div id="trace-hint" class="trace-hint" hidden>Blue: depends on / reads from · Gold: feeds into / writes to</div>
+  <input id="edge-label-editor" class="edge-label-editor" type="text" aria-label="Connection label" hidden spellcheck="false">
+  <div id="context" class="context" hidden role="menu" aria-label="Context menu"></div>
+
+  <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 id="modal-title">Keyboard shortcuts</h2>
+        <button type="button" id="modal-close" class="icon-btn" aria-label="Close shortcuts" title="Close (Esc)">×</button>
+      </header>
+      <div id="modal-body" class="modal-body"></div>
+      <footer class="modal-foot">Shortcuts ignore typing in a note, the composer, or a panel field.</footer>
+    </div>
+  </div>
+
+  <div id="staging-zone" class="staging-zone" hidden aria-label="Staging: new suggestions without a target"></div>
+
+  <div id="diff-bar" class="diff-bar" hidden role="status">
+    <span class="diff-legend"><i class="lg-added"></i>Added</span>
+    <span class="diff-legend"><i class="lg-changed"></i>Changed</span>
+    <span class="diff-legend"><i class="lg-removed"></i>Removed</span>
+    <span id="diff-bar-text" class="diff-bar-text"></span>
+    <button type="button" id="diff-bar-close" class="btn">Hide diff</button>
+  </div>
+
+  <div id="walkthrough-bar" class="walkthrough-bar" hidden role="status">
+    <button type="button" id="walkthrough-prev" aria-label="Previous item" title="Previous (←)">←</button>
+    <span id="walkthrough-text" class="walkthrough-text"></span>
+    <button type="button" id="walkthrough-next" aria-label="Next item" title="Next (→)">→</button>
+    <button type="button" id="walkthrough-close" aria-label="Exit walkthrough" title="Exit (Esc)">×</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script id="board-data" type="application/json">__BOARD_JSON__</script>
+<script id="board-meta" type="application/json">__BOARD_META__</script>
+<script>/*__CORE__*/</script>
+<script>/*__UI__*/</script>
+</body>
+</html>

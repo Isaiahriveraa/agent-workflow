@@ -1,0 +1,176 @@
+{
+  "id": "fork-demo",
+  "title": "Fork demo board",
+  "shape": "free",
+  "rev": 1,
+  "nodes": [
+    {
+      "id": "f-a",
+      "kind": "frame",
+      "title": "Option A: one queue",
+      "optionGroup": "arch",
+      "optionKey": "A",
+      "pros": [
+        "Simple retries"
+      ],
+      "cons": [
+        "One bottleneck"
+      ],
+      "affects": [
+        "Worker",
+        "API"
+      ],
+      "members": [
+        "c-card"
+      ],
+      "x": 80,
+      "y": 120,
+      "w": 330,
+      "h": 240
+    },
+    {
+      "id": "f-b",
+      "kind": "frame",
+      "title": "Option B: per-tenant queues",
+      "optionGroup": "arch",
+      "optionKey": "B",
+      "pros": [
+        "Isolation"
+      ],
+      "cons": [
+        "More ops work"
+      ],
+      "affects": [
+        "Worker"
+      ],
+      "members": [
+        "c-risk"
+      ],
+      "x": 450,
+      "y": 120,
+      "w": 330,
+      "h": 240
+    },
+    {
+      "id": "c-card",
+      "kind": "card",
+      "title": "Worker service",
+      "role": "Port",
+      "summary": "Drains queued jobs and reports status",
+      "body": "Owns the job lifecycle.\n\n- Retries\n- Dead letters",
+      "interface": "start(job)\nstop()",
+      "internals": "Queue adapter and retry table",
+      "leaks": [
+        "raw queue handle"
+      ],
+      "sources": [
+        {
+          "label": "engine",
+          "path": "../../assets/board-core.js",
+          "symbol": "chooseOption"
+        }
+      ],
+      "owner": "Priya",
+      "stamp": "DRAFT",
+      "x": 100,
+      "y": 155,
+      "w": 280
+    },
+    {
+      "id": "c-risk",
+      "kind": "card",
+      "title": "Retry storm risk",
+      "role": "Leak",
+      "summary": "Shared retry budget is invisible",
+      "body": "One tenant can starve others.",
+      "stamp": "RISK",
+      "sources": [
+        {
+          "label": "skill",
+          "path": "../../SKILL.md",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ],
+      "x": 470,
+      "y": 155,
+      "w": 280
+    },
+    {
+      "id": "s-live",
+      "kind": "sandbox",
+      "title": "Checkout preview",
+      "subtitle": "Try the flow",
+      "sandboxFrame": "desktop",
+      "x": 80,
+      "y": 420,
+      "w": 420,
+      "variants": {
+        "before": "<!doctype html><style>body{font:14px system-ui;padding:16px}button{padding:8px 12px}</style><h3>Before</h3><p>Old checkout</p><button onclick=\"this.textContent='Paid old'\">Pay</button>",
+        "a": "<!doctype html><style>body{font:14px system-ui;padding:16px;background:#f5fbf5}button{padding:8px 12px;background:#2f8f5b;color:white;border:0;border-radius:8px}</style><h3>Option A</h3><p>One-step checkout</p><button onclick=\"this.textContent='Paid A'\">Pay</button>",
+        "b": "<!doctype html><style>body{font:14px system-ui;padding:16px;background:#f5f7ff}button{padding:8px 12px;background:#3b6ef5;color:white;border:0;border-radius:8px}</style><h3>Option B</h3><p>Wallet first</p><button onclick=\"this.textContent='Paid B'\">Pay</button>"
+      }
+    },
+    {
+      "id": "n-ghost",
+      "kind": "note",
+      "title": "Things you haven't thought of",
+      "text": "Offline refunds",
+      "ghost": true,
+      "color": "lilac",
+      "x": 540,
+      "y": 430,
+      "w": 240
+    },
+    {
+      "id": "n-q",
+      "kind": "note",
+      "text": "What happens on retry timeout?",
+      "color": "peach",
+      "x": 540,
+      "y": 560,
+      "w": 240
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-1",
+      "from": "c-card",
+      "to": "c-risk",
+      "kind": "arrow",
+      "label": "sends jobs"
+    }
+  ],
+  "proposals": [
+    {
+      "id": "p-q",
+      "kind": "question",
+      "title": "Missing failure branch?",
+      "detail": "Add a fallback note",
+      "targets": [
+        "n-q"
+      ],
+      "payload": {
+        "text": "Add a timeout fallback"
+      }
+    },
+    {
+      "id": "p-edge",
+      "kind": "question",
+      "title": "Retry edge case?",
+      "edge": "e-1",
+      "payload": {
+        "text": "What if retry loops forever?"
+      }
+    }
+  ],
+  "messages": [],
+  "brief": {
+    "notes": []
+  },
+  "readOnly": true,
+  "walkthrough": [
+    "c-card",
+    "c-risk"
+  ]
+}
