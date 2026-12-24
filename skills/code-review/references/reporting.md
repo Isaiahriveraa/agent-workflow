@@ -31,18 +31,18 @@ Regression test: {smallest useful test}
 ## Suggestions
 ...
 
-## Complexity Revision
+## Cleanup
 
 ### {ID} — {title}
 Move: {revision move}
 Files: {files and tests updated}
 ```
 
-Omit empty severity sections. Omit the Complexity Revision section when nothing was applied.
+Omit empty severity sections. Omit the Cleanup section when nothing was applied.
 
-For DESIGN Suggestions, show the kind, code/call-site evidence, concrete comprehension impact, and before/after remedy instead of a trigger, execution trace, or invented behavioral failure. Keep them in observe-only findings too; they count as Suggestions in the unchanged report contract. In the Complexity Revision section, include the accepted before/after, why it is easier to read, and checks actually run. Use the same design-finding fields when filling the template.
+For DESIGN Suggestions, show the kind, code/call-site evidence, concrete comprehension impact, and before/after remedy instead of a trigger, execution trace, or invented behavioral failure. Keep them in observe-only findings too; they count as Suggestions in the unchanged report contract. In the Cleanup section, include the accepted before/after, why it is easier to read, and checks actually run. Use the same design-finding fields when filling the template.
 
-Findings are tagged by reviewer lens, so the review axes stay visible: A = behavioral correctness, B = contract/spec faithfulness (including requirements missing, scope creep, requirements implemented wrong), C = standards and maintainability (including documented repo standards and Fowler smells). This keeps the standards-vs-spec distinction from `review` without a separate skill.
+Findings are tagged by reviewer lens, so the review axes stay visible: A = behavioral correctness, B = contract/spec faithfulness (including requirements missing, scope creep, requirements implemented wrong), C = clarity, D = design and documented repo standards, R = code to remove, T = tests, S = security. This keeps the standards-vs-spec distinction from `review` without a separate skill.
 
 Verdict rules:
 - `APPROVED` — no verified Critical or Important findings and no diff-caused baseline failures.

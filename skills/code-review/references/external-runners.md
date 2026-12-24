@@ -1,6 +1,6 @@
 # External Review Runners
 
-Read only in the original harness for `--runner opencode` or `--runner omp`. Read the selected dispatch section, not both. Observe-only children start at `../SKILL.md` and never dispatch recursively. Shared communication rules remain in that entry point; hardening is in `hardening.md`, revision in `complexity-revision.md`, and the report contract in `reporting.md`.
+Read only in the original harness for `--runner opencode` or `--runner omp`. Read the selected dispatch section, not both. Observe-only children start at `../SKILL.md` and never dispatch recursively. Shared communication rules remain in that entry point; hardening is in `hardening.md`, fixes and cleanup in `complexity-revision.md`, and the report contract in `reporting.md`.
 
 ## OpenCode Dispatch (Original Harness)
 
@@ -12,7 +12,7 @@ Before dispatch, verify that the helper's generated review scope matches the sel
 2. `node ~/.agents/scripts/opencode-review.mjs preflight` — shows each check and the OpenCode models that will run. If `ready` is false, stop and show the failing checks. Do not fall back silently.
 3. `node ~/.agents/scripts/opencode-review.mjs run --base <ref>` — opens a background tab without focus, starts OpenCode, waits until it settles, and prints one JSON result. Run it in the background and wait for its exit.
 4. Act on the result:
-   - `complete`: read `report.counts`, then read the findings file at `report.findings`. Show the user the findings by priority, not just the counts: the verdict and counts first, then every Critical and Important finding with its evidence, trigger, and impact, then each Suggestion as one line. Name the findings file in that message so the full detail stays one request away. Apply refactors per the complexity revision (Step 8). Report every behavior change or defect fix to the user and wait for their decision.
+   - `complete`: read `report.counts`, then read the findings file at `report.findings`. Show the user the findings by priority, not just the counts: the verdict and counts first, then every Critical and Important finding with its evidence, trigger, and impact, then each Suggestion as one line. Name the findings file in that message so the full detail stays one request away. Apply refactors per Step 8 in `complexity-revision.md`. Report every behavior change or defect fix to the user and wait for their decision.
    - `blocked`: read the agent's pane with `herdr agent read <agent>` and report what it needs. Do not answer its dialogs yourself.
    - `failed`: report `reason` and `detail`. A failed run is never an approval.
 

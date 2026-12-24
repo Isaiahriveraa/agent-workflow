@@ -34,19 +34,19 @@ Load only the references for the selected route. Paths and `${SKILL_DIR}` are re
 2. **Observe-only (`--review-only --report <path>`):** do not ask for a runner or dispatch again. Read [review process](references/review-process.md) for Steps 4, 6, and 7; load [deep review](references/deep-review.md) only for specialists triage selected. Finish with Step 13 in [reporting](references/reporting.md), using Step 9 only for findings formatting. Do not load or execute hardening, revision, external dispatch, or QA.
 3. **Full review:** choose the runner after baseline checks. Only the original session runs [hardening](references/hardening.md) (Step 3), and only when triage selects it and edits are permitted.
 4. **Run one review.** For local subagents, use [review process](references/review-process.md) for Steps 4-7 and [deep review](references/deep-review.md) only for selected specialists. For OpenCode or OMP, follow the chosen [external runner](references/external-runners.md). The child uses observe-only mode. Read its findings instead of running a second review.
-5. **Apply authorized feedback in the original session only.** Skip Step 8 without edit permission. Otherwise load [complexity revision](references/complexity-revision.md) for `--fix` or enabled revision. Skip defect application without `--fix` and revision with `--no-revise`. The existing `complexity-reviser` handles supervised cleanup, never a parallel cleaner. Inspect edits and require fresh independent validation.
+5. **Apply authorized feedback in the original session only.** Skip Step 8 without edit permission. Otherwise load [fixes and cleanup](references/complexity-revision.md) for `--fix` or enabled revision. Skip defect application without `--fix` and revision with `--no-revise`. `cleanup-editor` applies accepted cleanup, never alongside another editor. Inspect edits and require fresh independent validation.
 6. **Report:** use Step 9 in [reporting](references/reporting.md). Stop here for findings only. For a full review, use Steps 10-12 in [completion](references/completion.md) within the requested scope. Never write an artifact against an explicit read-only instruction.
 
 Step numbers are stable across references so existing delegated prompts that request Steps 1, 2, and 4-7 still work. Follow this routing even when a caller names the old step numbers.
 
 ### Delegation Context
 
-Do not assume children inherit the parent's loaded instructions. Provide each child the relevant shared rules, explicit mode, necessary reference paths (absolute paths when the child may start elsewhere), and the role-specific context prescribed by that reference. Give writers Decision Authority and Communication. Give the reviser the supervision section of `references/complexity-revision.md` too. Keep reviewer contexts minimal and independent: no author reasoning, parent design discussion, or other reviewers' findings. External prompts still invoke this entry point in observe-only mode.
+Do not assume children inherit the parent's loaded instructions. Provide each child the relevant shared rules, explicit mode, necessary reference paths (absolute paths when the child may start elsewhere), and the role-specific context prescribed by that reference. Give writers Decision Authority and Communication. Keep reviewer contexts minimal and independent: no author reasoning, parent design discussion, or other reviewers' findings. External prompts still invoke this entry point in observe-only mode.
 
 ### Preserve implementation ownership
 
 Review does not change the active workflow's edit authority. By default, the
-hardener, fixer, and reviser apply their permitted changes as described below.
+hardener, fixer, and cleanup editor apply their permitted changes as described below.
 When a mode reserves implementation edits to the main agent, such as a
 main-agent-only UI mode, pass that restriction and the protected paths to those
 specialists explicitly. For protected implementation files they return proposals,
@@ -66,7 +66,7 @@ setup + baseline → triage the diff (concerns → lenses) → choose runner
     → hardener if selected and edits permitted
     → only the reviewers triage selected → adjudicator if any findings
     → verified findings → approved fixes with --fix (if edits permitted)
-    → supervised complexity revision (if permitted, unless --no-revise)
+    → supervised cleanup (if permitted, unless --no-revise)
     → regression checks + fresh adversarial validation
     → human QA preparation → human verdict
 ```
@@ -82,11 +82,11 @@ Role separation for independent review:
 - The author or implementer does not review its own reasoning.
 - The hardener proves failures and supplies tests and smallest fixes under the implementation ownership rule; accepted tests enter the diff before reviewers see it.
 - Reviewers do not implement fixes.
-- The complexity reviser addresses adjudicated design findings under the implementation ownership rule; it does not decide what counts as a finding.
+- The cleanup editor applies accepted `Kind: DESIGN` findings from any reviewer under the implementation ownership rule; it does not decide what counts as a finding.
 - Reviewers work in separate contexts and do not see each other's output.
 - Reviewers do not receive the implementer's explanation, confidence, or completion summary.
 - Reviewer findings are untrusted hypotheses until independently validated.
-- The adjudicator, fixer, or reviser must reject unsupported feedback.
+- The adjudicator, fixer, or cleanup editor must reject unsupported feedback.
 
 ## Metadata
 
@@ -118,7 +118,7 @@ Scope resolution is delegated to the bundled helper at Step 1 — it depends on 
 ### Flags
 
 - `--fix` — apply verified fixes after approval of their behavior changes and add regression tests; this flag is not behavior-change approval
-- `--no-revise` — skip complexity revision only. This does not disable hardening or guarantee a read-only review.
+- `--no-revise` — skip cleanup only. This does not disable hardening or guarantee a read-only review.
 - `--artifact` — write a persistent Markdown review document
 - `--review-only --report <path>` — observe-only review for a delegated run (Step 13 in `references/reporting.md`). Runs Steps 1, 2, and 4-7; no hardener, revision, fixer, or QA. Writes `findings.md` and a `REVIEW-REPORT v1` block to `<path>`. Requires `--report`.
 - `--runner ask|subagents|opencode|omp` — where this review runs; overrides the default runner for this run (see Runner).
@@ -142,13 +142,13 @@ Do not ask for confirmation when scope can be resolved safely. Ask only when the
 
 The original harness's main model remains the user's point of contact for every runner. Delegating review changes its location, not who owns product decisions. External reviewers only return adjudicated findings; code-writing stages stay in the original harness.
 
-- **Within an authorized revision:** The complexity reviser proposes the smallest behavior-preserving simplification. The main model evaluates the proposal before implementation and inspects the result afterward. Authorized automatic test cleanup proceeds directly within scope; report Keep / Rewrite / Delete retrospectively. Keep uncertain coverage and report what blocked the decision. Report the changes and checks actually run. Reviewers remain independent and read-only.
+- **Within an authorized revision:** Reviewers supply the smallest behavior-preserving remedy. The main model accepts or declines it before the cleanup editor applies it, then inspects the result. Authorized automatic test cleanup proceeds directly within scope; report Keep / Rewrite / Delete retrospectively. Keep uncertain coverage and report what blocked the decision. Report the changes and checks actually run. Reviewers remain independent and read-only.
 - **Explain, ask, wait:** before adding, removing, or changing observable behavior, explain the current behavior, proposed behavior, and reason in plain language, then wait for the user's decision. Bug fixes also change behavior; neither `--fix` nor a reproduced failure grants approval. Record explicit approval for the specific change and pass it to the writer; do not repeatedly ask for that same approved change.
 - **Uncertainty needs a decision:** if behavior preservation cannot be established, report the uncertainty rather than labeling the change a refactor. Observable behavior includes public contracts, errors, persisted data, side effects, and customer workflows, not just UI output.
 - **Safety gates remain:** destructive, security-sensitive, or dependency changes still follow repository approval rules even during a refactor.
 - **Keep updates meaningful:** announce the selected runner, summarize completed refactoring and verification, and surface blockers or decisions promptly. Do not narrate every tool call. Group related decisions without hiding distinct behavior changes. Read-only runs report findings and never apply changes.
 
-Pass these approval boundaries to every code-writing subagent, including the hardener, fixer, and reviser. If a writer discovers a new behavior change, it returns the proposal to the main model without applying it.
+Pass these approval boundaries to every code-writing subagent, including the hardener, fixer, and cleanup editor. If a writer discovers a new behavior change, it returns the proposal to the main model without applying it.
 
 ## Non-Negotiable Rules
 
@@ -160,7 +160,7 @@ Pass these approval boundaries to every code-writing subagent, including the har
 6. **No blind fixing.** Reviewer output is a hypothesis until the adjudicator verifies it.
 7. **Preserve independence.** Do not show one reviewer another reviewer's findings.
 8. **Review the authored change.** Do not report unrelated pre-existing problems unless the diff newly exposes or routes execution into them.
-9. **Use the smallest correct fix.** With `--fix`, the fixer makes the smallest correct change; the complexity reviser is a separate pass scoped to adjudicated design findings.
+9. **Use the smallest correct fix.** With `--fix`, the fixer makes the smallest correct change; the cleanup editor is a separate pass scoped to accepted `Kind: DESIGN` findings from any reviewer.
 10. **Turn real bugs into tests.** Every fixed behavioral defect needs the smallest useful regression test.
 11. **No destructive Git operations.** Never run `git reset --hard`, `git clean`, `git stash`, force-push, or broad restore/checkout commands.
 12. **Suspicious workaround comments are not proof.** If code needs a paragraph-long comment to argue that an unsafe-looking workaround is correct, inspect the behavior instead of accepting the explanation.
@@ -174,7 +174,7 @@ There is no fixed trio and no deep mode. Triage (`references/triage.md`) reads e
 
 - Let scope, authorization and triage determine the stages and reviewers. Recheck affected behavior after any edits; do not repeat unchanged checks by default.
 - Search for falsifying examples rather than confirming examples.
-- Preserve context separation between author, reviewers, reviser, and fixer.
+- Preserve context separation between author, reviewers, cleanup editor, and fixer.
 - Review both local behavior and repository-wide contracts.
 - Treat every reviewer claim as untrusted until grounded in code.
 - Prefer a small number of high-confidence findings over a long speculative list.

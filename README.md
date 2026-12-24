@@ -53,7 +53,7 @@ Ask for the change directly or use these skills by name. Clients differ in slash
 
 The Project tracks status, priority, and effort. GitHub's native fields track issue type and assignees. Issue relationships track dependencies. Keep drafts and plans in the worktree's ignored `context/` folder; published issues and PRs must stand on their own.
 
-During independent review, the existing `complexity-reviser` directly performs authorized scoped test cleanup and reports what it kept, rewrote or deleted. Without that authorization, reviewers only propose deletions. See [test cleanup](references/test-cleanup.md).
+Before review, up to four read-only agents each check one thing: what to delete, what is unclear, which tests are redundant and which decisions live in the wrong module. `cleanup-editor` then applies what the main session accepts. Deleting tests needs your authorization. See [test cleanup](references/test-cleanup.md). To clean, review, fix and commit in one run, ask `commit-review` for the [full pipeline](skills/commit-review/references/full-pipeline.md).
 
 ## Find the right instructions
 
@@ -73,7 +73,7 @@ During independent review, the existing `complexity-reviser` directly performs a
 | [Modernize](skills/modernize/SKILL.md) | Bring an old PR or branch up to date, or decide it should close |
 | [ICM Architect](skills/icm-architect/SKILL.md) | Organize project context and task notes so different agents can find what they need |
 
-Browse [skills/](skills/) for the full collection. For motion work, start with [animate](skills/animate/SKILL.md) on the web, [animate-expo](skills/animate-expo/SKILL.md) in Expo, or [review-animations](skills/review-animations/SKILL.md) for existing motion. Reusable commands live in [commands/](commands/) and specialist agent definitions in [agents/](agents/). Availability depends on your tool.
+Browse [skills/](skills/) for the full collection. For motion work, start with [animate](skills/animate/SKILL.md) on the web, [animate-expo](skills/animate-expo/SKILL.md) in Expo, or [review-animations](skills/review-animations/SKILL.md) for existing motion. Reusable commands live in [commands/](commands/) and specialist agent definitions in [agents/](agents/). Pi uses adapted copies, so [update Pi](adapters/pi/README.md) after changing an agent. Availability depends on your tool.
 
 For optional workflow upgrades, use [Create a verification skill](skills/create-verification-skill/SKILL.md) to prove one app flow, [No Prose](skills/no-prose/SKILL.md) to test whether instructions help, or [Show Me Your Work](skills/show-me-your-work/SKILL.md) to keep a local decision trail on longer runs.
 

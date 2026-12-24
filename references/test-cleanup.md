@@ -3,7 +3,7 @@
 Use this procedure for tests inside the selected diff, including tests added by
 the hardener. Follow required caller/test updates, not a repository-wide sweep.
 Only an authorized writer edits. In an authorized cleanup run, code-judgment and
-complexity-reviser directly clean the selected tests without per-test proposals or
+cleanup-editor directly clean the selected tests without per-test proposals or
 approval. The user's explicit automatic-cleanup authorization covers scoped test
 and assertion removal; it is not standing permission outside that scope. Explicit
 read-only, proposal-only, `--review-only`, `--no-revise`, and implementation ownership

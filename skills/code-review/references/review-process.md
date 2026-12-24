@@ -5,6 +5,7 @@ Read for local review or an external observe-only child. Setup is in `setup.md`;
 ### Step 4: Spawn the Selected Independent Reviewers
 
 Dispatch only the reviewers triage selected, in parallel, in separate subagent contexts. When triage split a lens by concern, give each copy only its concern's file list in place of the full changed-files list. The prompts below are the per-lens templates.
+Set each agent's model and effort from the [agent models table](../../orchestration/references/routing.md#review-and-cleanup-agent-models).
 They must not receive each other's output or the implementer's reasoning.
 
 #### Reviewer A — Blind Behavioral Adversary
@@ -30,9 +31,9 @@ Minimal context: .git/code-review.context.txt
 Baseline output: .git/code-review.baseline.txt
 ```
 
-#### Reviewer C — Maintainability Adversary
+#### Cleanup reviewers
 
-Spawn the `reviewer-maintainability` subagent — a registered agent type whose instructions live in `~/.agents/agents/reviewer-maintainability.md` — with this context. If the runtime cannot resolve it by name, spawn a generic subagent with that file's content as its prompt and the same block:
+Each answers one question. Spawn only those triage selected: `reviewer-design` (`~/.agents/agents/reviewer-design.md`), `reviewer-simplicity` (`~/.agents/agents/reviewer-simplicity.md`), `reviewer-clarity` (`~/.agents/agents/reviewer-clarity.md`) and `reviewer-tests` (`~/.agents/agents/reviewer-tests.md`). If the runtime cannot resolve one by name, spawn a generic subagent with that file's content as its prompt and the same block:
 
 ```text
 Patch: .git/code-review.patch
@@ -59,7 +60,7 @@ Apply the adjudication:
 - Remove `REJECTED` findings completely.
 - Merge only true duplicates while preserving all distinct evidence.
 
-No candidate reaches the user, reviser, or fixer before adjudication.
+No candidate reaches the user, cleanup editor, or fixer before adjudication.
 
 ### Step 7: Rank Verified Findings
 

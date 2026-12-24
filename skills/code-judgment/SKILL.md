@@ -5,102 +5,55 @@ description: "Use when cleaning a diff before review. Removes dead code and tigh
 
 # Code Judgment
 
-The Cleaner stage: make the diff small and readable without changing what it does. This skill edits code; the tests prove nothing moved. It runs **before** `code-review`, which verifies a frozen diff — cleanup must never race the review.
+Make the diff smaller and easier to read without changing what it does. Focused reviewers find problems, you decide which to accept, and one editor applies them. Finish before `code-review` starts, because every edit makes an earlier review stale.
 
-Invoked by `implement`, `orchestration`, and `wf` as the step between implementation and review.
+Default scope is the current branch against the default branch. Accept `code-review`'s scope words (`working`, `staged`, `modified`, `commit`, a hash, `A..B`) to narrow it. Exclude unrelated user changes and generated or vendored files.
 
-## When To Use This Skill
+## 1. Check the baseline
 
-| Use | Don't use |
-|---|---|
-| After implementation, before `code-review` | To hunt behavior bugs — that's `code-review`'s job |
-| When the diff grew past the requirement | Mid-implementation — finish the behavior first |
-| When asked to simplify or clean a branch | On generated or vendored code |
-| Before a human reads the diff | To re-style what the formatter/linter already owns |
+Run the repo's checks. If they fail before any edit, report that first. Prepare the patch with [review setup](../code-review/references/setup.md). It covers tracked files only, so list relevant untracked files separately.
 
-## Scope
+## 2. Pick the questions this diff needs
 
-Default: the current branch diff against the repo's default branch. Accepts `code-review`'s scope tokens (`working`, `staged`, `modified`, `commit`, a hash, `A..B`) to narrow it. Everything inside the scope is fair game; everything outside is not.
+| Agent | Its one question | Run it when |
+| --- | --- | --- |
+| `reviewer-simplicity` | What can be deleted? | Any production code changed |
+| `reviewer-clarity` | Can a newcomer follow it? | New names, comments, messages or branching logic |
+| `reviewer-tests` | Does each test protect something unique? | Tests were added or changed |
+| `reviewer-design` | Is each decision in the right module? | A new module, new abstraction or shared interface, or logic moved between modules |
 
-## Hard Constraints
+A small local change usually needs only the first. A docs-only change needs none.
 
-- **Behavior never changes.** Same inputs, same outputs, same side effects, same errors. A caller cannot tell the cleanup happened.
-- **Clean tests automatically within authorized scope.** Inspect scoped tests, including hardener additions, using [test cleanup](../../references/test-cleanup.md). Directly delete proven redundant or obsolete implementation-only assertions and rewrite useful guarantees through the behavior interface, without per-test proposals or approval when automatic cleanup is authorized. Keep tests loosely coupled to implementation: user interactions, observable outcomes, public contracts, and accessible semantics, not CSS, internal state, helper order, or production copy without an explicit contract. Report **Keep / Rewrite / Delete** retrospectively with lost-guarantee or surviving/replacement coverage evidence. Preserve unique guarantees; keep and report blocked if equivalent protection is uncertain. Never hide failures or extend authorization outside the selected scope. Explicit read-only and ownership restrictions still apply.
-- **Bugs are reported, not fixed.** A behavior defect goes under "Left alone" for `code-review` and the author; judgment never quietly changes behavior.
-- **Without automatic-cleanup authorization:** leave proposed test deletions intact and request the user's task-scoped deletion approval. Parent acceptance cannot replace that approval. A normal caller that supplies no automatic-cleanup authorization uses this fallback, not automatic mode.
-- **Green before, green after.** Run the repo's checks (the floor in `references/coding-contract.md` **Enforce in tools, not prose**) before the first edit and after every batch. If baseline is red, report it before cleanup; do not hide it. Undo only your own failing batch, never unrelated user work.
-- **No feature work.** No new dependencies, no config changes, no refactors outside the checklist.
-- **No style noise.** The formatter and linter own style.
+## 3. Scan in parallel
 
-## The Judgment Checklist
+Start the chosen agents in one message, each with the patch path, changed-file list, untracked files and relevant repository rules. Do not share your reasoning or another agent's findings. They only read, so they cannot collide.
 
-| # | Finding | Signal | Action |
-|---|---|---|---|
-| 1 | Dead code | Unused export, parameter, flag, or config key; unreachable branch; orphaned helper | Delete it |
-| 2 | Speculative generality | Unused options or abstractions with no present ownership, isolation, translation, or testability purpose | Inline or remove only when no useful contract is lost; one caller or production adapter is not by itself a defect (`references/coding-contract.md` **One source of truth**) |
-| 3 | Shallow wrapper | The deletion test: removing it loses no behavior, only indirection | Delete it; call the real thing |
-| 4 | Duplicated logic | The same behavior in two places | Share only when meaning and ownership match and the contract is stable; caller-specific special cases can signal the wrong abstraction, but meaningful domain options are valid |
-| 5 | Comments | Restates the code, is stale, or uses terms the reader cannot know | Remove restatements. Keep or sharpen non-obvious intent and caller promises such as units, ordering, or effects ([Code Clarity](../../references/code-clarity.md)). |
-| 6 | Names | Vague, cryptic, misleading, invented acronym, or jargon the ordinary word already covers | Rename to the project's domain term or the plain word; no shorthand a newcomer cannot read |
-| 7 | Module shape | Callers must learn a private decision, or feature logic sits in a general module | Split or move code when it hides a decision callers need not know or puts a rule with its owner. Size alone is not evidence. See [Software Design](../../references/software-design.md). |
-| 8 | Cohesion and coupling | Things that change together live apart; unrelated things bundled; imports crossing layers the wrong way | Move them together; dependencies point one way |
-| 9 | Information leakage | The same knowledge — a format, a rule, an ordering, a representation — encoded in two modules, or an interface exposing what should stay internal | Move the knowledge behind one interface; callers learn one thing, not the data's shape (`references/coding-contract.md` **One source of truth**) |
-| 10 | Leaked sequencing | Callers must manage ordering or a lifecycle the module could safely own | Fold accidental sequencing into the owner; preserve required transaction, streaming, and resource lifecycles (see `codebase-design` → Designing a new module) |
-| 11 | Bespoke helper | One shared helper already does this | Use the shared one (`references/coding-contract.md` **One source of truth**) |
-| 12 | Defensive padding | Fallback for an unreachable state; broad catch; re-validation inside a trusted boundary | Remove it (AGENTS.md **YAGNI**) |
-| 13 | Unrequested polish | Anything in the diff serving a request other than this one | Remove it from the diff; queue the idea |
-| 14 | Change locality | A plausible next addition of the same kind would scatter edits across files — or force rewriting the implementation | Reshape so the next case lands behind an existing seam: small interface, behavior behind it, dependencies one-way; still no speculative options or flags (AGENTS.md **YAGNI**) |
-| 15 | Diff prose | Strings, error messages, CLI help, or changed Markdown that says something a customer or teammate would never say | Rewrite plainly; `python3 ~/.agents/scripts/slop-lint.py` over the changed files flags the words (`references/coding-contract.md` **Code explains itself**) |
+Set the model and effort for these agents and `cleanup-editor` from the [agent models table](../orchestration/references/routing.md#review-and-cleanup-agent-models).
 
-## Simplicity With Flexibility
+Follow [delegation authority](../../AGENTS.md#pick-the-speed-before-coding). If agents are unavailable or not authorized, answer the same questions yourself, one at a time, using each chosen reviewer's file in `~/.agents/agents/` as the checklist. Label the result “self-review, not independent”.
 
-Keep related decisions with their owner so a likely change does not require callers to reconstruct the rule. Extending the existing module can be simpler than adding another implementation. Compare caller knowledge and change locality, not file count or whether a pattern permits extensions.
+## 4. Decide what to accept
 
-Use one plausible next change as a design probe, not permission to build it or refactor outside the reviewed concern. Scattered edits can expose leaked knowledge; a new module is not automatically the answer. Apply only a behavior-preserving simplification justified by the current diff (AGENTS.md **YAGNI**).
+Findings are suggestions. Open the cited code and check each one, especially those from the smaller model. Then:
 
-## Method
+- **Same code, two findings:** a deletion beats a rename. If simplicity and design disagree, choose the version where the likely next change touches fewer files. If it is close, keep the current code.
+- **Changes what a user or caller observes:** ask the user first. This includes errors and messages.
+- **Crosses modules:** compare the two designs in the finding against the callers before accepting. Ask the user if it goes beyond the approved scope.
+- **Deletes a test:** apply [test cleanup](../../references/test-cleanup.md). With automatic cleanup authorized for this scope, proceed without per-test proposals or approval. Without that authorization, leave proposed test deletions intact and ask the user. Parent acceptance cannot replace that approval.
+- **Bugs:** pass them to `code-review`. Do not fix them here.
 
-1. Fix the target: read the diff plus the code, callers, tests, and config around it (`references/coding-contract.md` **Read before writing**).
-2. Run the baseline checks; they must be green before the first edit.
-3. Apply the checklist smallest-blast-radius first: deletions, comments, names, then structure. Splits and moves come last — they touch the most.
-4. Re-run the checks after each batch. Red → undo only your batch and re-examine. Apply both the refactor-survival and plausible-defect tests to changed coverage; green alone is insufficient.
-5. Report.
+If nothing is worth accepting, say “nothing to simplify” and stop.
 
-## Output
+## 5. Apply with one editor
 
-Short — the cleaned diff is the artifact; the report says why.
+Send the accepted findings to `cleanup-editor` with the scope, baseline output, authorized test deletions and any files it may not edit. For a few trivial edits, or when delegation is unavailable, make them yourself under the same rules in [its instructions](../../agents/cleanup-editor.md). Never run two editors at once.
 
-```markdown
-## Code judgment: <scope>
+Read the resulting diff yourself and rerun the checks. Its summary is not evidence.
 
-### Simplified
+## Report
 
-| Change | Where | Why |
-|---|---|---|
-| Deleted retry wrapper | src/api.ts:42 | Single caller; no behavior lost (deletion test) |
-
-### Left alone
-
-| Finding | Where | Why |
-|---|---|---|
-| Suspected off-by-one in pagination | src/list.ts:88 | Behavior — routed to code-review |
-
-### Test cleanup performed (retrospective)
-
-| Test/assertion | Keep / Rewrite / Delete | Guarantee lost or surviving/replacement coverage | Scope and verification |
-|---|---|---|---|
-| <file:test> | <applied disposition, blocked Keep, or proposed deletion awaiting user approval when unauthorized> | <specific evidence, not just "implementation detail"> | <authorized scope or pending approval; checks actually run> |
-
-### Verification
-
-- Baseline: <checks> — pass
-- Final: <checks> — pass
-- Diff: <N files, +A/−B> → <N files, +A/−B>
-```
-
-## Guardrails
-
-- Judgment edits; `code-review` verifies. Never run both against the same working tree at the same time.
-- One batch at a time; after every batch the tree is green again.
-- Never touch generated or vendored directories (`node_modules/`, `.git/`, `vendor/`, `dist/`, `build/`).
-- If cleanup uncovers a real bug or a decision only the human can make, stop and report it — do not guess.
+- **Applied:** what changed, where and why
+- **Declined or pending:** the finding and the reason
+- **Tests:** Keep / Rewrite / Delete with coverage evidence, when tests changed
+- **Checks:** results before and after, and the change in line count
+- **Agents:** which ran, and which were skipped and why

@@ -35,7 +35,7 @@ Routing grants no permission to edit, delegate, or publish. Follow [approval bou
 - Build test-first → `/skill:tdd`. Browser test reliability → `/skill:e2e-testing-patterns`.
 - Save a repeatable check for one app flow → `/skill:create-verification-skill`.
 - Explain or discuss a branch without editing → `/skill:pair-reviewer <branch-or-worktree>`.
-- Check a diff for defects → `/skill:code-review`. For findings only, stop at the report. In a full review, the existing `complexity-reviser` directly performs authorized scoped test cleanup.
+- Check a diff for defects → `/skill:code-review`. For findings only, stop at the report. In a full review, `cleanup-editor` applies the accepted cleanup.
 - Simplify a diff before review → `/skill:code-judgment`. Audit security → `/skill:security-review`.
 - Audit a codebase and propose work for others → `/skill:improve`.
 
@@ -52,7 +52,7 @@ Routing grants no permission to edit, delegate, or publish. Follow [approval bou
 ## Git and publication
 
 - Group mixed uncommitted work into draft PRs → `/skill:split-dirty-worktree`.
-- Commit work the user reviewed → `/skill:commit`. Agent work needing an independent check → `/skill:commit-review`.
+- Commit work the user reviewed → `/skill:commit`. Agent work needing an independent check, or a full clean, review, fix and commit run → `/skill:commit-review`.
 - Open or stack pull requests → `/skill:pr`. For an explicitly requested commit and PR, use `/wf` (user-reviewed) or `/wf-auto` (agent-produced).
 - Update an old branch or PR → `/skill:modernize`. Conflict already in progress → `/skill:resolving-merge-conflicts`.
 

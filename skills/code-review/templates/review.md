@@ -77,7 +77,7 @@ tags: [code-review]
 
 ---
 
-## Complexity Revision
+## Cleanup
 
 ### {ID} — {title}
 

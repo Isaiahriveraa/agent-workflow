@@ -28,7 +28,7 @@ Review complete.
 No verified Critical or Important findings remain in the selected scope.
 Baseline checks pass.
 Hardener: {n} scenarios tried, {n} reproduced, {n} fixed.
-Reviser: {n} revisions applied, {n} reported.
+Cleanup: {n} applied, {n} reported.
 QA pass prepared — run the Step 10 script and record the human verdict.
 ```
 

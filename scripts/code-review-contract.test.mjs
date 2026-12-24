@@ -1,43 +1,77 @@
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import test from 'node:test';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 
 test('review accepts evidenced comprehension findings without inventing behavioral failures', () => {
   const skill = read('skills/code-review/SKILL.md');
-  const reviewer = read('agents/reviewer-maintainability.md');
+  const reviewer = read('agents/reviewer-design.md');
   const adjudicator = read('agents/adjudicator.md');
   const process = read('skills/code-review/references/review-process.md');
   const reporting = read('skills/code-review/references/reporting.md');
   assert.match(skill, /Behavioral findings.*execution trace/);
   assert.match(skill, /Design findings.*before\/after/);
   assert.doesNotMatch(skill, /Omit naming, formatting/);
-  assert.match(reviewer, /Kind: BEHAVIORAL \| DESIGN/);
-  assert.match(reviewer, /Before\/after:/);
-  assert.doesNotMatch(reviewer, /Do not report naming/);
+  assert.match(reviewer, /Kind: DESIGN \| BEHAVIORAL/);
   assert.match(adjudicator, /For DESIGN findings/);
   assert.match(process, /Design-only findings.*Suggestion/);
   assert.match(reporting, /before\/after.*instead of.*trigger/i);
 });
 
-test('reviser directly cleans authorized tests while unrelated revisions retain approval boundaries', () => {
+test('one editor applies only accepted cleanup and keeps approval boundaries', () => {
   const revision = read('skills/code-review/references/complexity-revision.md');
-  const agent = read('agents/complexity-reviser.md');
+  const editor = read('agents/cleanup-editor.md');
   assert.match(revision, /generic subagent with that file's content/);
-  assert.match(revision, /proposal-only/);
-  assert.match(revision, /Dispatch directly in automatic-test-cleanup mode, not proposal-only/);
+  assert.match(revision, /one editor at a time/);
   assert.match(revision, /without per-test proposals or approval/);
-  assert.match(agent, /automatic test cleanup is direct implementation/);
-  assert.match(agent, /Unrelated readability and architecture revisions remain proposal-first/);
-  assert.match(agent, /Explicit proposal-only or read-only assignments override automatic mode/);
-  assert.match(agent, /implementation ownership/);
-  assert.match(agent, /intent and effects/);
-  assert.match(agent, /domain and framework vocabulary/);
-  assert.match(agent, /banned-word/);
   assert.match(revision, /fresh blind adversarial reviewer/);
   assert.match(revision, /Skip it only with `--no-revise`/);
   assert.match(revision, /Not run with `--review-only`/);
+  assert.match(editor, /already accepted/);
+  assert.match(editor, /Do not look for more problems/);
+  assert.match(editor, /Do not fix bugs/);
+  assert.match(editor, /implementation ownership/);
+});
+
+test('cleanup reviewers each ask one question and cannot edit', () => {
+  const ids = new Set();
+  for (const name of ['simplicity', 'clarity', 'tests', 'design']) {
+    const reviewer = read(`agents/reviewer-${name}.md`);
+    assert.match(reviewer, /^You answer one question: /m, name);
+    assert.match(reviewer, /^tools: Read, Grep, Glob, Bash$/m, name);
+    assert.match(reviewer, /Never edit files/, name);
+    assert.match(reviewer, /NO_FINDINGS/, name);
+    assert.match(reviewer, /Before\/after:/, name);
+    ids.add(reviewer.match(/^ID: ([A-Z])<n>$/m)[1]);
+  }
+  assert.equal(ids.size, 4, 'finding IDs must not collide');
+  assert.ok(!['A', 'B', 'S'].some(id => ids.has(id)), 'IDs must not collide with bug reviewers');
+});
+
+test('the full pipeline names real agents and runs editors alone', () => {
+  const pipeline = read('skills/commit-review/references/full-pipeline.md');
+  for (const text of [pipeline, read('skills/orchestration/references/routing.md')]) {
+    for (const [name] of text.matchAll(/\breviewer-[a-z-]+\b|\b[a-z]+(?:-[a-z]+)*-reviewer\b/g)) {
+      assert.ok(existsSync(new URL(`../agents/${name}.md`, import.meta.url)), name);
+    }
+  }
+  for (const editor of ['cleanup-editor', 'hardener', 'fixer']) {
+    assert.ok(existsSync(new URL(`../agents/${editor}.md`, import.meta.url)), editor);
+    assert.match(pipeline, new RegExp(`alone:\\s+${editor}`), editor);
+  }
+  assert.match(pipeline, /Test deletions, behavior changes, push and PR creation each keep their own approval/);
+  assert.match(read('skills/commit-review/SKILL.md'), /Otherwise → the optional \[read-only gate\]/);
+});
+
+test('no instruction names a retired agent', () => {
+  const files = ['agents', 'skills', 'references', 'commands', 'adapters'].flatMap(dir =>
+    readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true })
+      .filter(file => file.endsWith('.md') && !/(^|\/)(\.trash|synced|node_modules)\//.test(file))
+      .map(file => `${dir}/${file}`));
+  for (const file of [...files, 'README.md', 'AGENTS.md']) {
+    assert.doesNotMatch(read(file), /complexity-reviser|reviewer-maintainability/, file);
+  }
 });
 
 test('review references and agent dispatch targets resolve from the hub', () => {
@@ -51,7 +85,7 @@ test('review references and agent dispatch targets resolve from the hub', () => 
     }
   }
   for (const file of ['README.md', 'skills/skill-index/SKILL.md']) {
-    assert.match(read(file), /existing `complexity-reviser` directly performs authorized scoped test cleanup/);
+    assert.match(read(file), /`cleanup-editor`[^\n]*applies/);
   }
 });
 
@@ -80,7 +114,7 @@ test('unauthorized cleanup keeps deletions pending the user rather than acceptin
   for (const file of [
     'references/test-cleanup.md',
     'skills/code-judgment/SKILL.md',
-    'agents/complexity-reviser.md',
+    'agents/cleanup-editor.md',
     'skills/code-review/references/complexity-revision.md',
   ]) {
     const policy = read(file);

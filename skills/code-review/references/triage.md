@@ -25,19 +25,21 @@ actually in the diff.
 |---|---|---|
 | Behavioral | `reviewer-behavioral` | Any changed executable logic: branches, loops, state, error handling, data transforms. |
 | Contract | `reviewer-contract` | Changed signatures, exported names, CLI flags, schemas, file formats, or anything other files call or depend on; also docs/specs that claim a behavior the code must match. |
-| Maintainability | `reviewer-maintainability` | New or restructured code that is non-trivial (new module, new abstraction, roughly 40+ new lines of logic, or a moved responsibility). |
+| Cleanup | `reviewer-design`, `reviewer-simplicity`, `reviewer-clarity`, `reviewer-tests` | The triggers in [code-judgment's table](../../code-judgment/SKILL.md#2-pick-the-questions-this-diff-needs). Exception: here, run `reviewer-simplicity` only for roughly 40+ new lines of production logic, or new helpers, options or defensive checks. |
 | Security | `security-reviewer` | Trust boundaries, auth, queries, shell/process execution, filesystem paths from input, deserialization, secrets, crypto, outbound URLs, raw HTML. |
 | Concurrency | generic subagent with the Concurrency section of `deep-review.md` | Shared mutable state, async handlers, queues/retries, locks, transactions, caches, background jobs. |
 | Persistence & compatibility | generic subagent with that section of `deep-review.md` | Schemas, migrations, stored/serialized data, public API or protocol types. |
 | Dependencies | generic subagent with that section of `deep-review.md` | A manifest or lockfile changed. |
 | Hardener (Step 3) | `hardener` | Full mode only, and only when a concern changes executable logic that tests can exercise. |
 
+Skip Design, Simplicity, Clarity and Tests when `code-judgment` already ran them on this unchanged diff.
+
 Shortcuts:
 
 - **Docs/prose/comments only, or formatting only:** no reviewer subagents.
   Read it yourself for claims that contradict the code (the Contract lens's
   question), and report.
-- **Tests only:** Behavioral lens only (do the tests assert what they claim?).
+- **Tests only:** Behavioral lens (do the tests assert what they claim?), plus Tests when redundancy is a concern.
 - **Config/build only:** Contract lens only, plus Dependencies or Security when
   triggered.
 - **Small, single-concern logic change** (roughly under 40 changed lines):
