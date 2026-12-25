@@ -8,6 +8,7 @@ import { test } from 'node:test';
 
 const installer = fileURLToPath(new URL('./install-agents.mjs', import.meta.url));
 const source = new URL('../../agents/', import.meta.url);
+const models = JSON.parse(readFileSync(new URL('./agent-models.json', import.meta.url), 'utf8'));
 
 test('installs every shared role with Pi tools and preserves local agents', (t) => {
   const config = mkdtempSync(join(tmpdir(), 'pi-agent-install-'));
@@ -27,6 +28,10 @@ test('installs every shared role with Pi tools and preserves local agents', (t) 
     const original = readFileSync(new URL(name, source), 'utf8');
     const output = readFileSync(join(installed, name), 'utf8');
     const tools = output.match(/^tools: (.+)$/m)[1].split(', ');
+    const { model, thinking } = models[name.replace('.md', '')];
+    const header = output.split('\n---\n')[0];
+    assert.deepEqual(header.match(/^model: .+$/gm), [`model: ${model}`], name);
+    assert.deepEqual(header.match(/^thinking: .+$/gm), [`thinking: ${thinking}`], name);
     const coreTools = ['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls'];
     const extraTools = tools.filter((tool) => !coreTools.includes(tool));
     assert.deepEqual(extraTools, name === 'codebase-locator.md' ? ['symbol_search', 'module_report'] : [], name);
@@ -47,4 +52,17 @@ test('installs every shared role with Pi tools and preserves local agents', (t) 
   writeFileSync(join(installed, 'fixer.md'), 'custom fixer');
   assert.notEqual(run().status, 0, 'refuses to replace a custom agent');
   assert.equal(readFileSync(join(installed, 'fixer.md'), 'utf8'), 'custom fixer');
+});
+
+test('Pi review agents use the models in the shared routing table', () => {
+  const routing = readFileSync(new URL('../../skills/orchestration/references/routing.md', import.meta.url), 'utf8');
+  const rows = [...routing.matchAll(/^\| (Sonnet|Opus) (\d)\.(\d), (\w+) effort \| (.+?) \|/gm)];
+  assert.equal(rows.length, 2);
+  for (const [, family, major, minor, effort, agents] of rows) {
+    for (const [, name] of agents.matchAll(/`([\w-]+)`/g)) {
+      assert.deepEqual(models[name], {
+        model: `claude-bridge/claude-${family.toLowerCase()}-${major}-${minor}`, thinking: effort,
+      }, name);
+    }
+  }
 });

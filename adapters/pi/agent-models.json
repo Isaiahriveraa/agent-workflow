@@ -1,0 +1,18 @@
+{
+  "adjudicator": { "model": "claude-bridge/claude-opus-5-6", "thinking": "low" },
+  "cleanup-editor": { "model": "claude-bridge/claude-opus-5-6", "thinking": "low" },
+  "codebase-analyzer": { "model": "claude-bridge/claude-haiku-5-5", "thinking": "high" },
+  "codebase-locator": { "model": "claude-bridge/claude-haiku-5-5", "thinking": "high" },
+  "commit-pr-reviewer": { "model": "claude-bridge/claude-sonnet-5-6", "thinking": "medium" },
+  "fixer": { "model": "claude-bridge/claude-opus-5-6", "thinking": "low" },
+  "hardener": { "model": "claude-bridge/claude-opus-5-6", "thinking": "low" },
+  "qa-runner": { "model": "claude-bridge/claude-haiku-5-5", "thinking": "high" },
+  "reviewer-accessibility": { "model": "claude-bridge/claude-sonnet-5-6", "thinking": "medium" },
+  "reviewer-behavioral": { "model": "claude-bridge/claude-opus-5-6", "thinking": "low" },
+  "reviewer-clarity": { "model": "claude-bridge/claude-sonnet-5-6", "thinking": "medium" },
+  "reviewer-contract": { "model": "claude-bridge/claude-opus-5-6", "thinking": "low" },
+  "reviewer-design": { "model": "claude-bridge/claude-opus-5-6", "thinking": "low" },
+  "reviewer-simplicity": { "model": "claude-bridge/claude-sonnet-5-6", "thinking": "medium" },
+  "reviewer-tests": { "model": "claude-bridge/claude-sonnet-5-6", "thinking": "medium" },
+  "security-reviewer": { "model": "claude-bridge/claude-opus-5-6", "thinking": "low" }
+}

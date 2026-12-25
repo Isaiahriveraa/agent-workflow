@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const hub = fileURLToPath(new URL('../../', import.meta.url));
 const destination = resolve(process.env.PI_CODING_AGENT_DIR || join(homedir(), '.pi', 'agent'), 'agents');
+const models = JSON.parse(readFileSync(new URL('./agent-models.json', import.meta.url), 'utf8'));
 const marker = '<!-- Managed by ~/.agents/adapters/pi/install-agents.mjs; edit the shared agent instead. -->';
 const piTools = new Map([
   ['read', 'read'], ['write', 'write'], ['edit', 'edit'], ['bash', 'bash'],
@@ -16,8 +17,12 @@ function adapt(source, filename) {
   if (!parts || !/^tools: .+$/m.test(parts[1])) {
     throw new Error(`${filename}: expected frontmatter with an explicit tool allowlist`);
   }
+  const route = models[filename.replace(/\.md$/, '')];
+  if (!route?.model || !route?.thinking) {
+    throw new Error(`${filename}: add its model and thinking level to adapters/pi/agent-models.json`);
+  }
   const isLocator = filename === 'codebase-locator.md';
-  const header = parts[1].replace(/^tools: (.+)$/m, (_, list) => {
+  const header = parts[1].replace(/^(?:model|thinking): .*\r?\n?/gm, '').trimEnd().replace(/^tools: (.+)$/m, (_, list) => {
     const tools = list.split(',').map((name) => {
       const tool = piTools.get(name.trim().toLowerCase());
       if (!tool) throw new Error(`${filename}: no Pi mapping for tool ${name.trim()}`);
@@ -32,12 +37,16 @@ function adapt(source, filename) {
   const navigation = isLocator
     ? '\nUse `symbol_search` to find named definitions and `module_report` to inspect candidate modules and cross-file references. For exact text, or if the index is cold or incomplete, fall back to `grep` and `find` to verify the locations.\n'
     : '';
-  return `---\n${header}\n---\n${marker}\n${navigation}${prompt}`;
+  return `---\n${header}\nmodel: ${route.model}\nthinking: ${route.thinking}\n---\n${marker}\n${navigation}${prompt}`;
 }
 
 const sourceDir = join(hub, 'agents');
 const agents = readdirSync(sourceDir, { withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'AGENTS.md');
+const names = new Set(agents.map(({ name }) => name));
+for (const name of Object.keys(models)) {
+  if (!names.has(`${name}.md`)) throw new Error(`agent-models.json names a missing agent: ${name}`);
+}
 const updates = agents.map(({ name }) => {
   const path = join(destination, name);
   const existing = lstatSync(path, { throwIfNoEntry: false });
