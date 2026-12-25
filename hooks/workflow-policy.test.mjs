@@ -89,3 +89,9 @@ test('reminds once to update Pi after a shared agent changes', () => {
   assert.deepEqual(after(`${hub}agents/fixer.md`), []);
   assert.equal(evaluate({ phase: 'after', cwd: hub, path: 'adapters/pi/agent-models.json' }, { changed: true }).length, 1);
 });
+
+test('reminds to sync tracking after pull request commands only', () => {
+  const synced = command => evaluate({ phase: 'before', command }, {}).some(message => /sync-tracking\.cjs/.test(message));
+  for (const command of ['gh pr create --draft', 'gh pr ready 7', 'gh pr merge 7', 'gh stack submit --auto']) assert.equal(synced(command), true, command);
+  for (const command of ['gh pr view 7', 'gh stack view', 'git push']) assert.equal(synced(command), false, command);
+});

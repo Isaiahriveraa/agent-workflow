@@ -8,6 +8,12 @@ const VERIFY = 'Workflow: Run node ~/.agents/scripts/agent-check.cjs changed alo
 
 const PI_AGENTS = 'Workflow: Pi uses its own copies of the shared agents. Set the model and thinking level in ~/.agents/adapters/pi/agent-models.json, then run node ~/.agents/adapters/pi/install-agents.mjs. Confirm with --check.';
 
+const SYNC = 'Workflow: After this succeeds, run node ~/.agents/scripts/sync-tracking.cjs <pr> for each affected pull request. Add --apply on personal projects; on shared projects show the preview and ask first.';
+
+function changesPullRequest(command) {
+  return /(?:^|[\s;&|])gh\s+(?:pr\s+(?:create|ready|merge)|stack\s+submit)(?=$|[\s;&|])/.test(command);
+}
+
 function sharedAgent(cwd, path) {
   const file = resolve(cwd, path);
   const hub = join(__dirname, '..');
@@ -26,11 +32,13 @@ function consequential(command) {
 
 function evaluate(event, state) {
   if (event.phase === 'before' && event.command) {
+    const sync = changesPullRequest(event.command) ? [SYNC] : [];
     const adding = /(?:^|[\s;&|])git\s+(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)\s+)?worktree\s+add(?:\s|$)/.test(event.command);
     if (adding || consequential(event.command)) {
       const approval = 'Workflow: Confirm explicit approval for this action and scope. Overview approval settles direction only. Technical plan approval authorizes implementation only, not commit, push, or publication.';
-      return [adding ? `${approval} Check registered worktrees first. Use ~/.agents/scripts/new-worktree.sh or iuga-worktree.sh for the IUGA web app instead of raw git worktree add.` : approval];
+      return [adding ? `${approval} Check registered worktrees first. Use ~/.agents/scripts/new-worktree.sh or iuga-worktree.sh for the IUGA web app instead of raw git worktree add.` : approval, ...sync];
     }
+    if (sync.length) return sync;
   }
   if (!event.path) return [];
   if (event.phase === 'before' && !state.started) {
