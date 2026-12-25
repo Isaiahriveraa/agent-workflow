@@ -25,7 +25,7 @@ This table overrides the general tiers above. Set the model and effort on each d
 
 | Model | Agents | Why |
 | --- | --- | --- |
-| Sonnet 5.6, medium effort | `reviewer-simplicity`, `reviewer-clarity`, `reviewer-tests`, `commit-pr-reviewer` | Narrow questions with evidence the main session can check quickly |
+| Sonnet 5.6, medium effort | `reviewer-simplicity`, `reviewer-clarity`, `reviewer-tests`, `reviewer-accessibility`, `commit-pr-reviewer` | Narrow questions with evidence the main session can check quickly |
 | Opus 5.6, low effort | `reviewer-design`, `reviewer-behavioral`, `reviewer-contract`, `security-reviewer`, specialists, `adjudicator`, `hardener`, `cleanup-editor`, `fixer` | Judgment across files, or editing code |
 
 ## Concurrency

@@ -69,6 +69,10 @@ test('Pi review agents use the models in the shared routing table', () => {
   const routing = readFileSync(new URL('../../skills/orchestration/references/routing.md', import.meta.url), 'utf8');
   const rows = [...routing.matchAll(/^\| (Sonnet|Opus) (\d)\.(\d), (\w+) effort \| (.+?) \|/gm)];
   assert.equal(rows.length, 2);
+  const listed = rows.map(row => row[5]).join();
+  for (const name of Object.keys(models).filter(name => name.startsWith('reviewer-'))) {
+    assert.ok(listed.includes(`\`${name}\``), `${name} is missing from the routing table`);
+  }
   for (const [, family, major, minor, effort, agents] of rows) {
     for (const [, name] of agents.matchAll(/`([\w-]+)`/g)) {
       assert.deepEqual(models[name], {
