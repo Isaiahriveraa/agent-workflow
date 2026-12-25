@@ -5,7 +5,7 @@ Run `node ~/.agents/adapters/pi/install-agents.mjs` to install or refresh the Pi
 After adding, changing, renaming or removing a shared agent:
 
 1. Update its model and thinking level in [agent-models.json](agent-models.json). The installer stops if an agent is missing from this file or no longer exists. Review and cleanup agents must match the [agent models table](../../skills/orchestration/references/routing.md#review-and-cleanup-agent-models).
-2. Run the installer.
+2. Run the installer. It moves Pi copies of removed agents to `~/.pi/agent/agents-retired/`, where Pi does not load them.
 3. Run the installer with `--check`. It changes nothing and fails if Pi is out of date.
 4. If the agent uses a new model, add that model to `subagents.modelScope.allow` in `~/.pi/agent/settings.json`. Pi rejects models outside that list.
 

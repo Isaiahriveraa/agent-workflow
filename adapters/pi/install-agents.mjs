@@ -1,10 +1,11 @@
-import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const hub = fileURLToPath(new URL('../../', import.meta.url));
 const destination = resolve(process.env.PI_CODING_AGENT_DIR || join(homedir(), '.pi', 'agent'), 'agents');
+const retired = join(destination, '..', 'agents-retired');
 const models = JSON.parse(readFileSync(new URL('./agent-models.json', import.meta.url), 'utf8'));
 const marker = '<!-- Managed by ~/.agents/adapters/pi/install-agents.mjs; edit the shared agent instead. -->';
 const piTools = new Map([
@@ -47,18 +48,26 @@ const names = new Set(agents.map(({ name }) => name));
 for (const name of Object.keys(models)) {
   if (!names.has(`${name}.md`)) throw new Error(`agent-models.json names a missing agent: ${name}`);
 }
+const managed = (path) => readFileSync(path, 'utf8').includes(`\n---\n${marker}\n`);
 const updates = agents.map(({ name }) => {
   const path = join(destination, name);
   const existing = lstatSync(path, { throwIfNoEntry: false });
-  if (existing && (!existing.isFile() || !readFileSync(path, 'utf8').includes(`\n---\n${marker}\n`))) {
+  if (existing && (!existing.isFile() || !managed(path))) {
     throw new Error(`Refusing to replace unmanaged Pi agent: ${path}`);
   }
   return { path, existing, content: adapt(readFileSync(join(sourceDir, name), 'utf8'), name) };
 });
+const installed = lstatSync(destination, { throwIfNoEntry: false }) ? readdirSync(destination, { withFileTypes: true }) : [];
+const stale = installed
+  .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && !names.has(entry.name))
+  .map(({ name }) => name)
+  .filter((name) => managed(join(destination, name)));
+
 if (process.argv.includes('--check')) {
   const problems = [
     ...updates.filter(({ path, existing, content }) => !existing || readFileSync(path, 'utf8') !== content)
       .map(({ path, existing }) => `${existing ? 'Outdated' : 'Missing'}: ${path}`),
+    ...stale.map((name) => `Retired: ${join(destination, name)}`),
   ];
   if (problems.length) {
     console.error(`${problems.join('\n')}\nRun node ~/.agents/adapters/pi/install-agents.mjs to update Pi.`);
@@ -71,5 +80,11 @@ if (process.argv.includes('--check')) {
 mkdirSync(destination, { recursive: true });
 for (const { path, existing, content } of updates) {
   writeFileSync(path, content, { flag: existing ? 'w' : 'wx' });
+}
+// Pi does not scan this folder, so a retired agent stops loading but can be restored.
+if (stale.length) mkdirSync(retired, { recursive: true });
+for (const name of stale) {
+  renameSync(join(destination, name), join(retired, name));
+  console.log(`Retired ${name} to ${retired}`);
 }
 console.log(`Installed ${updates.length} Pi agents in ${destination}`);

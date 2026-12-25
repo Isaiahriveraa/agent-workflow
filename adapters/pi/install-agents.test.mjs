@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,11 +53,13 @@ test('installs every shared role with Pi tools and preserves local agents', (t) 
   assert.equal(readFileSync(join(installed, 'local.md'), 'utf8'), 'local');
   assert.equal(run('--check').status, 0, 'check passes after installing');
   const fixer = readFileSync(join(installed, 'fixer.md'), 'utf8');
+  writeFileSync(join(installed, 'old-agent.md'), fixer);
   writeFileSync(join(installed, 'fixer.md'), `${fixer}drift`);
   const drift = run('--check');
   assert.equal(drift.status, 1);
-  assert.match(drift.stderr, /Outdated: .*fixer\.md/);
+  assert.match(drift.stderr, /Outdated: .*fixer\.md[\s\S]*Retired: .*old-agent\.md/);
   assert.equal(run().status, 0);
+  assert.ok(!existsSync(join(installed, 'old-agent.md')) && existsSync(join(config, 'agents-retired', 'old-agent.md')));
   writeFileSync(join(installed, 'fixer.md'), 'custom fixer');
   assert.notEqual(run().status, 0, 'refuses to replace a custom agent');
   assert.equal(readFileSync(join(installed, 'fixer.md'), 'utf8'), 'custom fixer');
