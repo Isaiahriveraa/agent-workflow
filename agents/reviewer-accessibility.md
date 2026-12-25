@@ -40,7 +40,7 @@ Skip bugs, style taste, performance, security and code cleanup unless they creat
 
 ## Output format
 
-ID: R<n>
+ID: X<n>
 Severity: <blocks a task | hinders a task>
 Title: <the barrier>
 WCAG: <criterion number and name>
