@@ -5,7 +5,7 @@ description: "Use when opening or stacking a pull request. Writes the descriptio
 
 # Pull requests
 
-Before publishing maintained work, verify the [issue](../issues/SKILL.md). Reuse an existing PR when appropriate. Link with `Refs #<n>` unless closure on merge is authorized. Follow [ship](../ship/SKILL.md) steps 3–4 for status and outcomes without restarting delivery.
+Before publishing maintained work, verify the [issue](../issues/SKILL.md). Reuse an existing PR when appropriate. Link with `Refs #<n>` unless closure on merge is authorized. Follow [ship](../ship/SKILL.md) steps 3–4 for outcomes without restarting delivery. Every runbook below ends with [Sync tracking](#sync-tracking); the PR is not reported as done until it has run.
 
 Inspect the diff and propose one review decision per PR. For dependent PRs, the [stack procedure](#stack-procedure) is mandatory, even when branches already exist.
 
@@ -204,6 +204,12 @@ For every dependent group, use `gh stack`. Never hand-chain `gh pr create --base
 3. Verify each worktree independently (`npm test`, `git diff --stat`).
 4. Push each branch and open a draft PR targeting `<base>` directly.
 5. Each PR is reviewed and merged independently. After merge, follow [verified local cleanup](../../references/worktrees.md#verified-local-cleanup). Report any checkout kept and why.
+
+---
+
+### Sync tracking
+
+For each PR created or changed, run `node ~/.agents/scripts/sync-tracking.cjs <pr>`. It previews the issue comment and card move. Add `--apply` under [tracking authority](../../AGENTS.md#authority-and-conflict-resolution): directly on personal projects, after approval on shared ones. Report what it wrote and anything it could not check.
 
 ---
 
