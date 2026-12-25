@@ -16,10 +16,12 @@ test('installs every shared role with Pi tools and preserves local agents', (t) 
   const installed = join(config, 'agents');
   mkdirSync(installed);
   writeFileSync(join(installed, 'local.md'), 'local');
-  const run = () => spawnSync(process.execPath, [installer], {
+  const run = (...args) => spawnSync(process.execPath, [installer, ...args], {
     env: { ...process.env, PI_CODING_AGENT_DIR: config }, encoding: 'utf8',
   });
 
+  assert.equal(run('--check').status, 1, 'check reports agents that are not installed');
+  assert.deepEqual(readdirSync(installed), ['local.md'], 'check changes nothing');
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   const names = readdirSync(source).filter((name) => name.endsWith('.md') && name !== 'AGENTS.md');
@@ -49,6 +51,13 @@ test('installs every shared role with Pi tools and preserves local agents', (t) 
   assert.doesNotMatch(reviewer, /subagent_type:/);
   assert.equal(run().status, 0, 'rerunning refreshes managed agents');
   assert.equal(readFileSync(join(installed, 'local.md'), 'utf8'), 'local');
+  assert.equal(run('--check').status, 0, 'check passes after installing');
+  const fixer = readFileSync(join(installed, 'fixer.md'), 'utf8');
+  writeFileSync(join(installed, 'fixer.md'), `${fixer}drift`);
+  const drift = run('--check');
+  assert.equal(drift.status, 1);
+  assert.match(drift.stderr, /Outdated: .*fixer\.md/);
+  assert.equal(run().status, 0);
   writeFileSync(join(installed, 'fixer.md'), 'custom fixer');
   assert.notEqual(run().status, 0, 'refuses to replace a custom agent');
   assert.equal(readFileSync(join(installed, 'fixer.md'), 'utf8'), 'custom fixer');

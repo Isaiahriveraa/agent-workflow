@@ -55,6 +55,19 @@ const updates = agents.map(({ name }) => {
   }
   return { path, existing, content: adapt(readFileSync(join(sourceDir, name), 'utf8'), name) };
 });
+if (process.argv.includes('--check')) {
+  const problems = [
+    ...updates.filter(({ path, existing, content }) => !existing || readFileSync(path, 'utf8') !== content)
+      .map(({ path, existing }) => `${existing ? 'Outdated' : 'Missing'}: ${path}`),
+  ];
+  if (problems.length) {
+    console.error(`${problems.join('\n')}\nRun node ~/.agents/adapters/pi/install-agents.mjs to update Pi.`);
+    process.exit(1);
+  }
+  console.log(`${updates.length} Pi agents match the shared agents`);
+  process.exit(0);
+}
+
 mkdirSync(destination, { recursive: true });
 for (const { path, existing, content } of updates) {
   writeFileSync(path, content, { flag: existing ? 'w' : 'wx' });
