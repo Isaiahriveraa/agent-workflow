@@ -148,6 +148,14 @@ test('an abandoned PR or one without an issue writes nothing', t => {
   }
 });
 
+test('sweep lists merged PRs whose card is not Done and writes nothing', t => {
+  const stale = setup(t, { pr: { state: 'MERGED' }, items: [item('In review')] });
+  assert.match(stale.run('--sweep').stdout, /pull\/7.*#3.*In review/);
+  assert.deepEqual(stale.world().writes, []);
+  const done = setup(t, { pr: { state: 'MERGED' }, items: [item('Done')] });
+  assert.doesNotMatch(done.run('--sweep').stdout, /pull\/7/);
+});
+
 test('every issue in a reference list is synced', t => {
   for (const body of ['Refs #3, #4', 'Refs #3 and #4']) {
     const { run } = setup(t, { pr: { body } });
@@ -160,4 +168,11 @@ test('a reference that is not an issue is skipped without stopping the rest', t 
   assert.match(pull.run('7', '--apply').stdout, /#12 is a pull request/);
   assert.equal(pull.world().comments.length, 1);
 
+  const earlier = { number: 9, url: 'https://github.com/o/r/pull/9', body: 'Refs #8', closingIssuesReferences: [] };
+  const stale = setup(t, { pr: { state: 'MERGED' }, earlier: [earlier], missing: [8], items: [item('In review')] });
+  const result = stale.run('--sweep');
+  assert.match(result.stdout, /pull\/7.*#3.*In review/);
+  assert.match(result.stderr, /#8/);
+  assert.equal(result.status, 1);
+  assert.match(stale.world().lastList, /sort:updated-desc/);
 });

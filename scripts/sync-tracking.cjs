@@ -1,8 +1,9 @@
 // Brings the issues a pull request references, and their project cards, up to date.
 const { execFileSync } = require('node:child_process');
 
-const USAGE = 'Usage: node ~/.agents/scripts/sync-tracking.cjs <pr> [--verified] [--apply]';
+const USAGE = 'Usage: node ~/.agents/scripts/sync-tracking.cjs <pr> [--verified] [--apply] | --sweep';
 const PR_FIELDS = 'number,url,state,isDraft,body,closingIssuesReferences';
+const SWEEP_LIMIT = 30;
 const RANK = { todo: 0, backlog: 0, ready: 0, 'in progress': 1, 'in review': 2, done: 3 };
 const VERIFIED = 'Done when verified against the merge.';
 const ITEMS = `query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){projectItems(first:20){nodes{id
@@ -118,14 +119,34 @@ function sync(id, { verified, apply }) {
   if (!apply) console.log('Preview only. Rerun with --apply to write.');
 }
 
+function sweep() {
+  const merged = json(['pr', 'list', '--state', 'merged', '--search', 'sort:updated-desc', '--limit', String(SWEEP_LIMIT), '--json', PR_FIELDS]);
+  console.log(`Checking the ${SWEEP_LIMIT} most recently updated merged pull requests.`);
+  for (const pr of merged) {
+    const { repo, same } = references(pr);
+    for (const number of same) {
+      try {
+        if (!issue(repo, number)) continue;
+        for (const card of cards(repo, number)) {
+          const status = card.fieldValueByName?.name ?? 'unset';
+          if (status.toLowerCase() !== 'done') console.log(`${pr.url} → #${number} is ${status} on ${card.project.title}.`);
+        }
+      } catch (error) {
+        unread(number, error);
+      }
+    }
+  }
+}
+
 function main(args) {
   const flags = new Set(args.filter(arg => arg.startsWith('--')));
   const ids = args.filter(arg => !arg.startsWith('--'));
-  const known = [...flags].every(flag => ['--apply', '--verified'].includes(flag));
-  if (!known || ids.length !== 1) {
+  const known = [...flags].every(flag => ['--apply', '--verified', '--sweep'].includes(flag));
+  if (!known || (flags.has('--sweep') ? args.length !== 1 : ids.length !== 1)) {
     console.error(USAGE);
     process.exitCode = 1;
-  } else sync(ids[0], { verified: flags.has('--verified'), apply: flags.has('--apply') });
+  } else if (flags.has('--sweep')) sweep();
+  else sync(ids[0], { verified: flags.has('--verified'), apply: flags.has('--apply') });
 }
 
 try {
