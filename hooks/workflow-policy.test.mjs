@@ -78,3 +78,14 @@ test('nudges design and verification once and adds a separate behavioral test au
   assert.match(edit('after', 'src/app.test.js')[0], /plausible regression/);
   assert.deepEqual(edit('after', 'tests/other.js'), []);
 });
+
+test('reminds once to update Pi after a shared agent changes', () => {
+  const state = { changed: true };
+  const hub = new URL('../', import.meta.url).pathname;
+  const after = path => evaluate({ phase: 'after', cwd: hub, path }, state).filter(message => /install-agents\.mjs/.test(message));
+  assert.deepEqual(after('references/workflow.md'), []);
+  assert.deepEqual(after('/tmp/agents/fixer.md'), [], 'other repositories are unaffected');
+  assert.equal(after('agents/new-agent.md').length, 1);
+  assert.deepEqual(after(`${hub}agents/fixer.md`), []);
+  assert.equal(evaluate({ phase: 'after', cwd: hub, path: 'adapters/pi/agent-models.json' }, { changed: true }).length, 1);
+});
