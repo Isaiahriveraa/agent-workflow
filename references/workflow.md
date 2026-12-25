@@ -249,8 +249,17 @@ cleanup. It is safe to repeat.
    ACTION (`cleanup`, `keep-dirty`, `keep-unpushed`, `keep`). Ignored dependencies
    and build output do not count as changes; `-v` lists the files that do. Act on
    that output; do not re-derive PR state by hand.
-2. For each `merged` worktree, check its linked issue's Done when against the merged
-   result, then set the card as the table above says.
+2. List cards not Done among the 30 most recently updated merged PRs, including
+   PRs with no worktree:
+
+   ```sh
+   node ~/.agents/scripts/sync-tracking.cjs --sweep
+   ```
+
+   For each, and for each `merged` worktree, run `sync-tracking.cjs <pr>`, check
+   the listed Done when items against the merged result, then rerun with
+   `--verified` if they hold. `--apply` writes; use it only under tracking
+   authority.
 3. For each `cleanup` line, remove the worktree and its local branch:
 
    ```sh
