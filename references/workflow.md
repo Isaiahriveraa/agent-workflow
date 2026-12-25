@@ -224,7 +224,7 @@ archiving stay approval-gated.
 |---|---|
 | Split approved and issues created | Status to the not-started option (Ready or Backlog) |
 | Issue taken | Status to the active option (In progress) |
-| Local review done and PR open | Status to In review, or the active option on a board without it |
+| Local review done and PR ready for review | Status to In review, or the active option on a board without it. A draft stays In progress |
 | Merge found by the merge sync | Check Done when; if it holds, Status to Done; if not, keep the card active and report the gap |
 | Every delivery sub-issue of a parent is Done | Report the parent as ready for its release check; leave its Status to me |
 
@@ -297,7 +297,7 @@ to the approved approach returns for approval.
    data/API changes, failures, and tests. Reference each Done when item rather
    than copying the issue narrative. My approval means build.
 4. Build per `implement` at the selected speed. Move the card to In review when local
-   review is done and the PR is open. The merge sync moves it to Done once the merge
+   review is done and the PR is ready for review; a draft stays In progress. The merge sync moves it to Done once the merge
    is verified. A material change to
    the approved approach returns for approval; a changed promise returns to the issue.
 
