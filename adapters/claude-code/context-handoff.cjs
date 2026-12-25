@@ -33,8 +33,9 @@ function launchReplacement(dir, handoff, input, terminal) {
 }
 
 function currentTerminal({ HERDR_PANE_ID, REX_BLOCK }) {
-  if (REX_BLOCK?.trim()) return { kind: 'rex', source: REX_BLOCK };
+  // Herdr started from a Rex block inherits REX_BLOCK, so the Herdr pane is the inner one.
   if (HERDR_PANE_ID) return { kind: 'herdr', source: HERDR_PANE_ID };
+  if (REX_BLOCK?.trim()) return { kind: 'rex', source: REX_BLOCK };
   return null;
 }
 

@@ -73,3 +73,22 @@ for (const exitCode of [0, 1]) {
     assert.ok(args.at(-1).includes(handoff));
   });
 }
+
+test('a Herdr pane wins over an inherited Rex block', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'context-handoff-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const session_id = '12345678-1234-1234-1234-123456789abc';
+  const log = path.join(dir, 'used.log');
+  fs.writeFileSync(path.join(dir, 'herdr'), '#!/bin/sh\necho herdr >> "$HANDOFF_TEST_LOG"\nprintf \'{"result":{"pane_id":"new-pane"}}\'\n', { mode: 0o700 });
+  fs.writeFileSync(path.join(dir, 'rex'), '#!/bin/sh\necho rex >> "$HANDOFF_TEST_LOG"\n', { mode: 0o700 });
+  const run = (mode, input) => spawnSync(process.execPath, [path.join(__dirname, 'context-handoff.cjs'), mode], {
+    input: JSON.stringify({ session_id, cwd: '/example/worktree', ...input }), encoding: 'utf8',
+    env: { ...process.env, CLAUDE_CONFIG_DIR: dir, HERDR_PANE_ID: 'test-pane', REX_BLOCK: 'outer-block',
+      PATH: `${dir}:${process.env.PATH}`, HANDOFF_TEST_LOG: log },
+  });
+  run('status', { context_window: { used_percentage: 60 } });
+  run('stop', { hook_event_name: 'Stop' });
+  fs.writeFileSync(path.join(dir, 'context-handoff', session_id, 'handoff.md'), 'Next step');
+  run('stop', { hook_event_name: 'Stop' });
+  assert.deepEqual([...new Set(fs.readFileSync(log, 'utf8').trim().split('\n'))], ['herdr']);
+});
