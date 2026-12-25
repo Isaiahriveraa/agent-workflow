@@ -19,9 +19,27 @@ A lookup skill. When invoked with a task ("I need toasts", "what should I use fo
 ## How to use this
 
 1. **Identify the task**, not the library the user named. "I need to show a dropdown" is a UI-primitives task (base-ui), even if they asked about something else.
-2. **Check what's already installed.** Look at `package.json` first. If the project already uses a listed library, use it. If it uses a competitor (e.g. react-window instead of Virtuoso), flag the recommendation but don't churn the dependency without being asked.
-3. **Recommend one library**, state what it's for in one sentence, and install/wire it up if that's part of the request. Don't present a menu of options when the list has a clear answer.
+2. **Check what's already installed.** Look at `package.json` first. If the project already uses a suitable library, reuse it. If it uses a competitor (e.g. react-window instead of Virtuoso), flag the recommendation but don't churn the dependency without being asked.
+3. **Recommend one library**, state what it's for in one sentence, and install it only with explicit dependency approval. Don't present a menu of options when the list has a clear answer.
 4. If the task isn't covered by the list, say so explicitly and recommend from your own knowledge — but be clear you've left the curated list.
+
+## Choosing a component source
+
+Check the shared component catalog and installed dependencies first. Reuse
+or extend a suitable local component even if another kit looks closer to a
+reference. When there is a gap, distinguish the jobs below. The last two
+are optional project choices outside the curated list.
+
+| Missing capability | Candidate | Verify before adopting |
+| --- | --- | --- |
+| Behavior for a custom-styled React control | [Base UI](https://base-ui.com/) | Try keyboard navigation, dismissal and focus return in the actual layout. |
+| A styled starting point the project can own and edit | [shadcn/ui](https://ui.shadcn.com/docs) | Inspect generated files, primitives, imports and token mapping for overlap with local components. |
+| A specific expressive effect for a feature or landing page | [Aceternity UI](https://ui.aceternity.com/components) | Check licensing, mobile cost, contrast and a reduced-motion fallback. Skip effects that obscure the task. |
+
+For example, if a product picker already has a working dialog, reuse it
+and adapt the product rows. A visual reference alone does not justify a
+second dialog system. Verify selection, Escape and focus return. Get explicit
+approval before adding dependencies or letting a generator overwrite files.
 
 ## The list
 

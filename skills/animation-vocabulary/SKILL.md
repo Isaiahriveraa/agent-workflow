@@ -168,6 +168,20 @@ Output:
 - **will-change** — A CSS hint that an element is about to animate, so the browser can promote it to its own layer ahead of time.
 - **Layout thrashing** — Reading layout (`offsetHeight`, `getBoundingClientRect`) right after writing styles, repeatedly, forcing the browser to recalculate layout synchronously each time.
 
+### Interaction terms and common aliases
+
+- **Rolling numbers** — A number ticker that rolls individual digits into place.
+- **Scroll snap** — Scrolling settles near a defined alignment point, such as the start of a card.
+- **Fling** — A quick release carries an item onward based on its velocity.
+- **Exaggeration** — A deliberately amplified response draws attention to a change.
+- **Skeleton screen** — A placeholder matching the incoming layout. Shimmer is optional.
+- **Labour illusion (labor illusion)** — Seeing the effort behind a result can increase its perceived value.
+- **Doherty threshold** — A responsiveness heuristic often expressed as feedback within about 400 milliseconds.
+- **Fitts’s law** — Target acquisition generally takes longer for smaller or more distant targets.
+- **Von Restorff effect** — A distinctive item in a similar group tends to be remembered.
+- **Change blindness** — People can miss a visible change when attention is elsewhere.
+- **Peak-end rule** — The most intense moment and the ending can strongly shape recall of an experience.
+
 ### Principles to Know — concepts that guide when and how to animate
 - **Purposeful animation** — Motion should serve a function — orient, give feedback, show relationships — not just decorate.
 - **Anticipation** — A small wind-up in the opposite direction before a move, hinting at what's about to happen.

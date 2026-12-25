@@ -12,6 +12,24 @@ How to build gestures that feel physical. A gesture is direct manipulation: whil
 
 Doing a drawer gesture *right* means momentum-based dragging, overlay opacity matched to drag progress, velocity-aware dismissal, focus trapping, and Escape-to-close. That is weeks of edge cases, not an afternoon. **For a bottom sheet / drawer, default to [Vaul](https://vaul.emilkowal.ski/)** — it exists precisely because this is hard to hand-roll. Build the gesture yourself only when no library covers the interaction (custom swipe cards, bespoke drag interactions). When unsure, read `../pick-ui-library/SKILL.md`.
 
+## Product carousels and cancelled gestures
+
+For a horizontal product rail, start with native `overflow-x: auto`,
+`scroll-snap-type: x proximity` and `scroll-snap-align: start` on each card.
+Match scroll padding to the inset. Use mandatory snapping only for a paged
+rail where every item fits. Keep vertical page scrolling and zoom available.
+Provide labeled Previous and Next buttons and bring focused items into view.
+Check the first and last card by keyboard, slow drag and quick flick, then
+zoom until a card fills the viewport. All content must remain reachable.
+
+For a custom sheet, count a short fling only along the dismissal axis and
+toward the exit. On `pointercancel` or lost capture during an unfinished drag,
+clear tracking and return to the last settled state. Ignore capture loss
+after a completed release. Test an opposite flick, a diagonal page scroll,
+a cancelled drag and grabbing the sheet during snap-back. Keep a visible
+close control and Escape available. Never use velocity alone to confirm a
+destructive action.
+
 ## The two phases of every gesture
 
 Walk this split for any gesture you build. Mixing the phases up is the #1 cause of gestures that feel wrong.

@@ -9,6 +9,7 @@ description: "Use when shaping a screen: hierarchy, type, layout, color, compone
 
 Read that file and follow it when the request is really about that job. Otherwise stay here.
 
+- Choosing a component library or kit: `../pick-ui-library/SKILL.md`
 - Component press, hover, popover, tooltip, or the motion craft bar: `../emil-design-eng/SKILL.md`
 - Materials, springs, sheets, or optical type in an Apple-like interface: `../apple-design/SKILL.md`
 - Building, reviewing, or removing the motion itself: `../animate/SKILL.md`
@@ -83,6 +84,8 @@ Silently following the weaker rule is not.
    needs a reason written next to it, such as a job no existing component does.
    Never build a parallel copy of an existing button, card, or modal.
    Reference: `references/components.md`, "Reuse first."
+   If a capability is missing, consult `../pick-ui-library/SKILL.md` before
+   proposing a kit. Keep the project's visual language.
 9. **Build from anatomy and states.** Default, hover, focus-visible, active,
    disabled, loading, empty, error. Define motion for state changes, not
    decoration. The scan view is not the edit form. Design for short attention:
@@ -101,6 +104,46 @@ Silently following the weaker rule is not.
    the screenshot; a passing number never overrules it.
    Imagery and asset rules: `references/imagery.md`. Semantics, zoom, RTL:
    `references/accessibility.md`.
+
+## Check the details that affect the task
+
+Use the relevant checks while building and again during the rendered audit.
+
+- **Product cards.** For concentric corners subtract the actual inset (including
+  the border) from the outer radius, clamped at zero. Compare the icon's visual
+  weight with its label at actual size. Pick a matching stroke variant within
+  the icon family. Check the smallest card with the longest label.
+- **Surfaces.** Try a translucent token for decorative dividers over tinted
+  panels. Check the composite over every background before using it for a
+  control boundary. In dark mode, lift a popover with a lighter surface token
+  and check that its edge survives without the shadow.
+- **Color and images.** When extending a palette, tune steps in OKLCH and
+  measure contrast on the rendered pairs. For a muddy gradient, compare
+  `linear-gradient(90deg in oklch, var(--start), var(--end))` with the original
+  at the midpoint. On a pale tint, try `mix-blend-mode: multiply` on a white-backed
+  product photo only if product colors stay accurate. Prefer a cutout for
+  white merchandise or dark surfaces. Compare against the source in both themes.
+- **Mobile height.** For a panel that should follow the visible viewport, try
+  `min-height: 100dvh`. Use `100svh` for a stable first screen when resizing
+  would disrupt reading. Test toolbar changes, keyboard open and enlarged text.
+  Keep the final action reachable by scrolling.
+- **Product carousel.** Let part of the next card show when more items exist.
+  If a fade helps, mask only decorative imagery on the overflowing side.
+  Remove it at the boundary. Tab through both ends and check that names,
+  prices, focus rings and controls remain clear. See `../gestures/SKILL.md`.
+
+### Follow one action through completion
+
+For an Add to cart flow, keep a generous target near the quantity control
+(Fitts’s law). Give the primary action one distinctive cue (von Restorff
+effect). Check whether it still stands out without color. Show feedback beside
+the action because people can miss a distant badge change (change blindness).
+For pending, failure and confirmation behavior, see `../animate/SKILL.md`.
+
+Apply the peak-end rule by making the outcome and next step easy to recall.
+After a successful add, can someone tell what changed and how to undo it
+without seeing the animation? After failure, can they retry with the same
+quantity? Check both paths with keyboard input and reduced motion.
 
 ## Rules
 

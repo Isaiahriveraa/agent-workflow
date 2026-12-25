@@ -188,6 +188,35 @@ const closedX = reduce ? 0 : '-100%';
 
 Reduced motion means **fewer and gentler** animations, not zero — keep transitions that aid comprehension, remove movement and position changes.
 
+## Choose feedback for a state change
+
+- **Add to cart on a slow connection.** Acknowledge input immediately with
+  a pending label in the same button. Keep its width, focus and accessible
+  name meaningful if the icon morphs into a spinner. Guard against repeat
+  submissions. Announce the outcome once in a nearby status region. Only
+  pulse the count after confirmed success, once, if a distant change is easy
+  to miss. On failure preserve the quantity and offer retry. Test fast,
+  throttled and failed requests, including a second press while pending.
+- **Waiting.** Treat the Doherty threshold (roughly 400 ms) as a reminder to
+  show a response promptly. Never wait for a timer to acknowledge input.
+  For predictable content, reserve its dimensions with a static skeleton.
+  For longer work, show real milestones when available. Skip invented steps,
+  fake percentages and artificial delays. Check fast loads for flicker.
+- **Details and navigation.** Expand details in the same element when the
+  user needs surrounding context. Preserve the trigger and expanded state.
+  Across views, use a shared element transition only for the same item.
+  Try reversing halfway and navigating back. Focus and final content must
+  stay correct even if the transition is interrupted.
+- **Small swaps.** For a changing total, align tabular digits and roll only
+  changed positions. Expose the final value once. For an icon swap, try a
+  short opacity crossfade. If silhouettes collide, use a pre-blurred
+  outgoing layer and animate only opacity. Skip blur at small sizes.
+  Check rapid updates for stale digits or overlapping icons.
+  Under reduced motion, use direct value changes and plain state labels.
+- **Expressive feedback.** Reserve anticipation, exaggeration or squash and
+  stretch for a rare playful moment. Skip them on repeated controls and
+  time-sensitive actions. Verify the next input works before the effect ends.
+
 ## Recipes
 
 For ready-to-build implementations of the common cases — button press, dropdown, tooltip, modal, drawer, toast, accordion, stagger, hold-to-confirm, tab indicator, scroll reveal, drag-to-dismiss — see [RECIPES.md](RECIPES.md). Load it whenever the request matches one of those components; start from the recipe rather than from a blank file.
