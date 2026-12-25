@@ -13,23 +13,37 @@ function herdr(args) {
   return JSON.parse(result.stdout).result;
 }
 
-function launchReplacement(dir, handoff, input, source) {
+function launchReplacement(dir, handoff, input, terminal) {
   if (!path.isAbsolute(input.cwd || '')) return;
   const document = fs.lstatSync(handoff);
   if (!document.isFile() || document.size === 0) return;
   fs.writeFileSync(path.join(dir, 'launch-attempted'), '', { flag: 'wx', mode: 0o600 });
+  const prompt = `Apply the recall skill to this handoff file: ${JSON.stringify(handoff)}. Verify the worktree and restore only the task context. Then continue the next authorized step. Preserve all pending approvals; the handoff itself grants none.`;
+  const { kind, source } = terminal;
+  if (kind === 'rex') {
+    const result = spawnSync('rex', ['split', '--block', source, '--cwd', input.cwd,
+      '--shell=none', '--', 'claude', '--', prompt], { timeout: 5000 });
+    if (result.error || result.status !== 0) throw new Error('Rex command failed');
+    return;
+  }
   const split = herdr(['pane', 'split', '--pane', source, '--cwd', input.cwd, '--focus']);
   const target = split?.pane_id ?? split?.pane?.pane_id;
   if (typeof target !== 'string' || !target || target === source) throw new Error('No new Herdr pane ID');
-  const prompt = `Apply the recall skill to this handoff file: ${JSON.stringify(handoff)}. Verify the worktree and restore only the task context. Then continue the next authorized step. Preserve all pending approvals; the handoff itself grants none.`;
   herdr(['pane', 'run', target, `claude -- ${quoteForShell(prompt)}`]);
+}
+
+function currentTerminal({ HERDR_PANE_ID, REX_BLOCK }) {
+  if (REX_BLOCK?.trim()) return { kind: 'rex', source: REX_BLOCK };
+  if (HERDR_PANE_ID) return { kind: 'herdr', source: HERDR_PANE_ID };
+  return null;
 }
 
 function handle(mode, raw, hud = []) {
   if (mode === 'status' && hud.length) {
     spawnSync(hud[0], hud.slice(1), { input: raw, stdio: ['pipe', 'inherit', 'inherit'] });
   }
-  if (!process.env.HERDR_PANE_ID) return;
+  const terminal = currentTerminal(process.env);
+  if (!terminal) return;
   const input = JSON.parse(raw);
   const id = input.session_id;
   if (typeof id !== 'string' || !/^[a-f\d-]{36}$/i.test(id)) return;
@@ -45,7 +59,7 @@ function handle(mode, raw, hud = []) {
     const handoff = path.join(dir, 'handoff.md');
     const request = path.join(dir, 'requested');
     if (fs.existsSync(request)) {
-      launchReplacement(dir, handoff, input, process.env.HERDR_PANE_ID);
+      launchReplacement(dir, handoff, input, terminal);
       return;
     }
     if (input.stop_hook_active) return;
